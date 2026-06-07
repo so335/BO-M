@@ -1,0 +1,2662 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سبورة المعرفة التفاعلية | مدرسة المعرفة الثانوية للبنات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --primary:#1a5f7a; --secondary:#c84b31; --accent:#f9d423;
+  --dark:#0f3460; --light:#e8f6f3; --white:#fff; --gray:#f5f6f8;
+  --text:#2c3e50; --success:#27ae60; --warning:#f39c12; --danger:#e74c3c;
+  --shadow:0 4px 20px rgba(0,0,0,0.08); --shadow-lg:0 10px 40px rgba(0,0,0,0.15);
+  --radius:14px; --radius-sm:10px;
+}
+body {
+  font-family:'Tajawal','Amiri',sans-serif; background:#eef1f5; color:var(--text);
+  overflow:hidden; height:100vh; user-select:none;
+}
+
+/* ===== HEADER ===== */
+.top-bar {
+  position:fixed; top:0; left:0; right:0; height:48px;
+  background:linear-gradient(90deg, var(--dark), var(--primary));
+  color:white; display:flex; align-items:center; justify-content:space-between;
+  padding:0 18px; z-index:1000; transition:transform .3s;
+}
+.top-bar.hidden { transform:translateY(-100%); }
+.top-bar .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:.9rem; }
+.top-bar .logo i { color:var(--accent); font-size:1.2rem; }
+.top-bar .staff-line {
+  display:flex; align-items:center; gap:10px; font-size:.72rem; opacity:.9;
+}
+.top-bar .staff-line span { background:rgba(255,255,255,.12); padding:3px 10px; border-radius:20px; white-space:nowrap; }
+.top-bar .top-actions { display:flex; align-items:center; gap:8px; }
+.top-btn {
+  width:34px; height:34px; border:none; background:rgba(255,255,255,.15);
+  color:white; border-radius:8px; cursor:pointer; display:flex;
+  align-items:center; justify-content:center; font-size:.85rem; transition:.2s;
+}
+.top-btn:hover { background:rgba(255,255,255,.3); }
+.top-btn.active { background:var(--accent); color:var(--dark); }
+
+/* ===== CANVAS ===== */
+.canvas-wrap {
+  position:fixed; top:48px; left:0; right:0; bottom:0;
+  background:#fff; transition:top .3s;
+}
+.canvas-wrap.full { top:0; }
+#mainCanvas {
+  position:absolute; top:0; left:0; cursor:grab; background:#fff;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.03);
+}
+#mainCanvas:active { cursor:grabbing; }
+#mainCanvas.pen-mode { cursor:crosshair; }
+#mainCanvas.text-mode { cursor:text; }
+#mainCanvas.eraser-mode { cursor:cell; }
+#mainCanvas.highlighter-mode { cursor:crosshair; }
+
+/* ===== TOOLBAR SYSTEM ===== */
+.toolbar-dock {
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+  background:linear-gradient(145deg, #ffffff, #f8fafc); border-radius:18px; 
+  box-shadow:0 10px 40px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.8);
+  display:flex; align-items:center; gap:4px; padding:8px 12px;
+  z-index:500; transition:all .3s; max-width:95vw; overflow-x:auto;
+  border:1px solid rgba(226,232,240,0.8);
+  backdrop-filter:blur(10px);
+}
+.toolbar-dock::-webkit-scrollbar { height:0; }
+.toolbar-dock.collapsed { transform:translateX(-50%) translateY(140px); opacity:0; }
+
+/* Tool groups */
+.tg { display:flex; align-items:center; gap:2px; padding:0 4px; border-left:1px solid #eee; }
+.tg:last-child { border-left:none; }
+.tg-label {
+  font-size:.55rem; color:#aaa; font-weight:700; writing-mode:vertical-rl;
+  text-orientation:mixed; padding:0 2px; letter-spacing:1px;
+}
+
+.tb-btn {
+  width:44px; height:48px; border:none; background:linear-gradient(145deg, #ffffff, #f1f5f9);
+  border-radius:12px; cursor:pointer; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:2px; color:#475569;
+  transition:all .25s cubic-bezier(.4,0,.2,1); position:relative; font-family:'Tajawal',sans-serif;
+  box-shadow:0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  border:1.5px solid transparent;
+}
+.tb-btn i { font-size:1.2rem; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.1)); transition:transform .2s; }
+.tb-btn span { font-size:.52rem; font-weight:700; color:#64748b; }
+.tb-btn:hover { 
+  background:linear-gradient(145deg, #f8fafc, #e2e8f0); 
+  transform:translateY(-3px) scale(1.08); 
+  box-shadow:0 8px 20px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.08);
+  border-color:var(--btn-color, #cbd5e1);
+}
+.tb-btn:hover i { transform:scale(1.15); }
+.tb-btn.active { 
+  background:linear-gradient(145deg, var(--btn-color, #1a5f7a), #0f3460); 
+  color:white; 
+  box-shadow:0 4px 15px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.2);
+  border-color:rgba(255,255,255,0.3);
+}
+.tb-btn.active i { color:white !important; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.3)); }
+.tb-btn.active span { color:rgba(255,255,255,0.9); }
+.tb-btn .hotkey {
+  position:absolute; top:2px; left:2px; font-size:.45rem; font-weight:800;
+  background:rgba(0,0,0,.06); padding:1px 3px; border-radius:4px; opacity:.5;
+  color:#94a3b8;
+}
+
+/* Color dots */
+.tg-colors { display:flex; gap:3px; padding:0 6px; }
+.c-dot {
+  width:22px; height:22px; border-radius:50%; cursor:pointer;
+  border:2.5px solid transparent; transition:all .25s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 2px 5px rgba(0,0,0,0.15), inset 0 1px 2px rgba(255,255,255,0.3);
+}
+.c-dot:hover { transform:scale(1.35) rotate(10deg); box-shadow:0 4px 12px rgba(0,0,0,0.25); }
+.c-dot.active { 
+  border-color:#1e293b; 
+  box-shadow:0 0 0 3px white, 0 0 0 4px #1e293b, 0 4px 12px rgba(0,0,0,0.2);
+  transform:scale(1.2);
+}
+
+/* Size */
+.tg-size { display:flex; align-items:center; gap:4px; padding:0 6px; }
+.tg-size input { width:60px; cursor:pointer; }
+.tg-size span { font-size:.65rem; color:#888; min-width:16px; }
+
+/* Science symbols panel */
+.science-panel {
+  position:fixed; bottom:80px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:white; border-radius:var(--radius); box-shadow:var(--shadow-lg);
+  padding:12px; z-index:490; display:none; gap:8px; flex-wrap:wrap;
+  max-width:600px; opacity:0; transition:all .3s;
+}
+.science-panel.active { display:flex; opacity:1; transform:translateX(-50%) translateY(0); }
+.sc-group { display:flex; flex-direction:column; gap:4px; }
+.sc-group-title { font-size:.65rem; font-weight:800; color:var(--dark); text-align:center; padding:2px 0; border-bottom:1px solid #eee; margin-bottom:2px; }
+.sc-btn {
+  width:38px; height:38px; border:none; background:var(--gray); border-radius:8px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:1.1rem; transition:.2s; color:var(--text);
+}
+.sc-btn:hover { background:var(--primary); color:white; transform:scale(1.1); }
+.sc-btn.math { color:#c84b31; }
+.sc-btn.physics { color:#1a5f7a; }
+.sc-btn.bio { color:#27ae60; }
+.sc-btn.chem { color:#8e44ad; }
+
+/* Calculator */
+.calc-panel {
+  position:fixed; top:60px; right:20px; width:280px;
+  background:white; border-radius:var(--radius); box-shadow:var(--shadow-lg);
+  z-index:600; display:none; flex-direction:column; overflow:hidden;
+}
+.calc-panel.active { display:flex; }
+.calc-header { padding:12px 16px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+.calc-header h3 { font-size:.9rem; font-weight:800; color:var(--dark); }
+.calc-screen {
+  background:var(--dark); color:white; padding:16px; font-size:1.4rem;
+  font-weight:700; text-align:left; direction:ltr; min-height:60px;
+  word-break:break-all; font-family:'Amiri',monospace;
+}
+.calc-keys {
+  display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:8px;
+}
+.calc-key {
+  border:none; background:var(--gray); padding:12px; font-size:1rem;
+  font-weight:700; cursor:pointer; border-radius:8px; font-family:'Tajawal',sans-serif;
+  transition:.2s; color:var(--text);
+}
+.calc-key:hover { background:var(--primary); color:white; }
+.calc-key.op { background:#e8e8e8; color:var(--primary); }
+.calc-key.op:hover { background:var(--primary); color:white; }
+.calc-key.eq { background:var(--success); color:white; grid-column:span 2; }
+.calc-key.eq:hover { background:#219a52; }
+.calc-key.ac { background:var(--danger); color:white; }
+.calc-key.ac:hover { background:#c0392b; }
+
+/* ===== SIDE FAB ===== */
+.side-fab {
+  position:fixed; right:16px; display:flex; flex-direction:column; gap:10px;
+  z-index:500; transition:.3s;
+}
+.side-fab.top { top:60px; }
+.side-fab.bottom { bottom:90px; }
+.fab {
+  width:50px; height:50px; border:none; border-radius:50%;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:1.2rem; color:white; box-shadow:var(--shadow-lg); transition:.2s;
+  position:relative;
+}
+.fab:hover { transform:scale(1.1); }
+.fab.students { background:var(--primary); }
+.fab.answers { background:var(--success); }
+.fab.quiz { background:var(--warning); }
+.fab.save { background:var(--secondary); }
+.fab.calc { background:var(--dark); }
+.fab.science { background:#8e44ad; }
+.fab.present { background:#34495e; }
+.fab .badge {
+  position:absolute; top:-4px; right:-4px; width:20px; height:20px;
+  background:var(--danger); color:white; border-radius:50%;
+  font-size:.6rem; font-weight:800; display:flex; align-items:center; justify-content:center;
+}
+
+/* ===== RIGHT PANEL ===== */
+.side-panel {
+  position:fixed; top:56px; right:16px; width:380px; max-height:calc(100vh - 80px);
+  background:white; border-radius:var(--radius); box-shadow:var(--shadow-lg);
+  z-index:400; display:none; flex-direction:column; overflow:hidden;
+}
+.side-panel.active { display:flex; }
+.sp-header { padding:14px 16px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+.sp-header h3 { font-size:.9rem; font-weight:800; color:var(--dark); }
+.sp-close { width:30px; height:30px; border:none; background:var(--gray); border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#666; }
+.sp-close:hover { background:var(--danger); color:white; }
+.sp-tabs { display:flex; border-bottom:1px solid #f0f0f0; padding:0 12px; }
+.sp-tab { flex:1; padding:10px 4px; border:none; background:transparent; cursor:pointer; font-family:'Tajawal',sans-serif; font-size:.75rem; font-weight:600; color:#888; border-bottom:2px solid transparent; transition:.2s; }
+.sp-tab:hover { color:var(--primary); }
+.sp-tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+.sp-body { flex:1; overflow-y:auto; padding:12px; }
+.sp-section { display:none; }
+.sp-section.active { display:block; }
+
+/* Student cards - ENHANCED */
+.s-card {
+  display:flex; align-items:center; gap:10px; padding:10px; background:var(--gray);
+  border-radius:10px; margin-bottom:6px; cursor:pointer; transition:.2s; border:2px solid transparent;
+  position:relative;
+}
+.s-card:hover { border-color:var(--primary); background:var(--light); }
+.s-card .s-av {
+  width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--dark));
+  color:white; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.8rem; flex-shrink:0;
+}
+.s-card .s-info { flex:1; }
+.s-card .s-name { font-weight:700; font-size:.82rem; }
+.s-card .s-meta { font-size:.65rem; color:#888; }
+.s-card .s-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.s-dot.on { background:var(--success); }
+.s-dot.away { background:var(--warning); }
+.s-dot.off { background:#ccc; }
+.s-card .s-actions {
+  display:flex; gap:4px;
+  opacity:0; transition:opacity .2s;
+}
+.s-card:hover .s-actions { opacity:1; }
+.s-action-btn {
+  width:24px; height:24px; border:none; border-radius:6px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:.7rem; transition:.2s;
+}
+.s-action-btn:hover { transform:scale(1.1); }
+.s-action-btn.present { background:var(--success); color:white; }
+.s-action-btn.absent { background:var(--danger); color:white; }
+.s-action-btn.late { background:var(--warning); color:white; }
+
+/* Attendance indicator */
+.attendance-bar {
+  display:flex; gap:4px; margin-bottom:12px; padding:8px;
+  background:var(--gray); border-radius:10px;
+}
+.att-stat {
+  flex:1; text-align:center; padding:6px; border-radius:8px;
+  font-size:.75rem; font-weight:700;
+}
+.att-stat.present { background:rgba(39,174,96,.15); color:var(--success); }
+.att-stat.absent { background:rgba(231,76,60,.15); color:var(--danger); }
+.att-stat.late { background:rgba(243,156,18,.15); color:var(--warning); }
+
+/* Answers - ENHANCED */
+.ans-box {
+  background:white; border:1px solid #e8e8e8; border-radius:10px; padding:12px; margin-bottom:8px;
+  transition:.2s;
+}
+.ans-box:hover { border-color:var(--primary); box-shadow:var(--shadow); }
+.ans-box .ans-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.ans-box .ans-stu { display:flex; align-items:center; gap:8px; font-weight:700; font-size:.82rem; }
+.ans-box .ans-time { font-size:.65rem; color:#aaa; }
+.ans-box .ans-body { font-size:.82rem; background:var(--gray); padding:8px; border-radius:6px; line-height:1.5; }
+.ans-box .ans-act { display:flex; gap:6px; margin-top:8px; }
+.ans-act-btn { padding:4px 10px; border:none; border-radius:6px; cursor:pointer; font-family:'Tajawal',sans-serif; font-size:.7rem; font-weight:600; }
+.ans-act-btn.show { background:var(--success); color:white; }
+.ans-act-btn.hide { background:var(--danger); color:white; }
+.ans-act-btn.like { background:var(--accent); color:var(--dark); }
+
+/* Quiz - ENHANCED */
+.q-card {
+  background:white; border:2px solid #e8e8e8; border-radius:12px; padding:14px; margin-bottom:10px;
+  transition:.2s;
+}
+.q-card:hover { border-color:var(--primary); }
+.q-card.live { border-color:var(--success); background:rgba(39,174,96,.03); }
+.q-card .q-title { font-weight:700; font-size:.85rem; color:var(--dark); margin-bottom:6px; }
+.q-card .q-opt { display:flex; align-items:center; gap:8px; padding:8px 10px; background:var(--gray); border-radius:8px; margin-bottom:4px; font-size:.8rem; cursor:pointer; border:2px solid transparent; transition:.2s; }
+.q-card .q-opt:hover { border-color:var(--primary); }
+.q-card .q-opt .q-letter { width:24px; height:24px; border-radius:50%; background:var(--primary); color:white; display:flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:700; }
+.q-card .q-opt.ok { background:rgba(39,174,96,.12); border-color:var(--success); }
+.q-card .q-opt.bad { background:rgba(231,76,60,.12); border-color:var(--danger); }
+.q-card .q-actions { display:flex; gap:6px; margin-top:10px; }
+.q-actions .btn { flex:1; padding:6px; font-size:.75rem; }
+
+/* Quiz Stats */
+.q-stats {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;
+}
+.q-stat {
+  background:var(--gray); padding:8px; border-radius:8px; text-align:center;
+}
+.q-stat-num { font-size:1.2rem; font-weight:900; color:var(--primary); }
+.q-stat-label { font-size:.65rem; color:#888; }
+
+/* Analytics - ENHANCED */
+.an-card {
+  background:linear-gradient(135deg,var(--primary),var(--dark)); color:white;
+  border-radius:12px; padding:16px; margin-bottom:12px;
+}
+.an-card h4 { font-size:.75rem; opacity:.8; margin-bottom:4px; }
+.an-card .an-num { font-size:1.8rem; font-weight:900; }
+.an-chart { display:flex; align-items:flex-end; justify-content:space-around; padding:10px; gap:6px; height:100px; background:white; border-radius:8px; margin-top:10px; }
+.an-bar { flex:1; background:linear-gradient(to top,var(--primary),var(--dark)); border-radius:4px 4px 0 0; min-height:8px; position:relative; transition:.3s; }
+.an-bar:hover { opacity:.8; }
+.an-bar .an-val { position:absolute; top:-16px; left:50%; transform:translateX(-50%); font-size:.6rem; font-weight:700; color:var(--primary); }
+.an-bar .an-lbl { position:absolute; bottom:-18px; left:50%; transform:translateX(-50%); font-size:.55rem; color:#888; white-space:nowrap; }
+
+.top-list { margin-top:10px; }
+.top-item { display:flex; align-items:center; gap:8px; padding:8px; background:var(--gray); border-radius:8px; margin-bottom:5px; }
+.top-rank { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:800; color:white; }
+.top-rank.gold { background:linear-gradient(135deg,#ffd700,#ffaa00); }
+.top-rank.silver { background:linear-gradient(135deg,#c0c0c0,#a0a0a0); }
+.top-rank.bronze { background:linear-gradient(135deg,#cd7f32,#b87333); }
+.top-rank.other { background:var(--primary); }
+.top-name { flex:1; font-size:.8rem; font-weight:600; }
+.top-score { font-size:.8rem; font-weight:800; color:var(--primary); }
+
+/* ===== WORKSHEET PANEL ===== */
+.worksheet-panel {
+  position:fixed; top:60px; left:20px; width:300px;
+  background:white; border-radius:var(--radius); box-shadow:var(--shadow-lg);
+  z-index:600; display:none; flex-direction:column; overflow:hidden;
+  max-height:calc(100vh - 100px);
+}
+.worksheet-panel.active { display:flex; }
+.ws-header { padding:12px 16px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+.ws-header h3 { font-size:.9rem; font-weight:800; color:var(--dark); }
+.ws-body { flex:1; overflow-y:auto; padding:12px; }
+.ws-item {
+  display:flex; align-items:center; gap:8px; padding:8px; background:var(--gray);
+  border-radius:8px; margin-bottom:6px; cursor:pointer; transition:.2s;
+}
+.ws-item:hover { background:var(--light); border:1px solid var(--primary); }
+.ws-item i { color:var(--primary); font-size:1.1rem; }
+.ws-item-info { flex:1; }
+.ws-item-title { font-weight:700; font-size:.8rem; }
+.ws-item-meta { font-size:.65rem; color:#888; }
+
+/* ===== MODALS ===== */
+.modal-overlay {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center;
+  z-index:2000; opacity:0; visibility:hidden; transition:.3s;
+}
+.modal-overlay.active { opacity:1; visibility:visible; }
+.modal-box {
+  background:white; border-radius:var(--radius); width:90%; max-width:520px;
+  max-height:90vh; overflow-y:auto; box-shadow:var(--shadow-lg); transform:scale(.95); transition:.3s;
+}
+.modal-overlay.active .modal-box { transform:scale(1); }
+.modal-head { padding:16px 20px; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center; }
+.modal-head h2 { font-size:1.1rem; font-weight:800; color:var(--dark); }
+.modal-close { width:32px; height:32px; border:none; background:var(--gray); border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; color:#666; }
+.modal-close:hover { background:var(--danger); color:white; }
+.modal-body { padding:20px; }
+.form-group { margin-bottom:14px; }
+.form-label { display:block; font-weight:700; font-size:.8rem; margin-bottom:5px; color:var(--dark); }
+.form-input, .form-textarea, .form-select {
+  width:100%; padding:10px 12px; border:2px solid #e8e8e8; border-radius:10px;
+  font-family:'Tajawal',sans-serif; font-size:.85rem; transition:.2s;
+}
+.form-input:focus, .form-textarea:focus, .form-select:focus { outline:none; border-color:var(--primary); }
+.form-textarea { resize:vertical; min-height:70px; }
+.modal-foot { padding:12px 20px; border-top:1px solid #f0f0f0; display:flex; justify-content:flex-end; gap:8px; }
+.btn { padding:8px 16px; border:none; border-radius:10px; cursor:pointer; font-family:'Tajawal',sans-serif; font-size:.85rem; font-weight:600; transition:.2s; }
+.btn-primary { background:var(--primary); color:white; }
+.btn-primary:hover { background:var(--dark); }
+.btn-secondary { background:var(--gray); color:var(--text); }
+.btn-secondary:hover { background:#e0e0e0; }
+.btn-success { background:var(--success); color:white; }
+.btn-danger { background:var(--danger); color:white; }
+.btn-sm { padding:6px 12px; font-size:.75rem; }
+
+/* Chips */
+.chip-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.chip { padding:8px; background:var(--gray); border-radius:8px; font-size:.8rem; text-align:center; cursor:pointer; border:2px solid transparent; transition:.2s; }
+.chip:hover { border-color:var(--primary); background:var(--light); }
+.chip.selected { background:var(--primary); color:white; border-color:var(--primary); }
+
+/* Drop area */
+.drop-zone {
+  border:2px dashed #ccc; border-radius:10px; padding:20px; text-align:center;
+  color:#888; font-size:.8rem; cursor:pointer; transition:.2s;
+}
+.drop-zone:hover, .drop-zone.dragover { border-color:var(--primary); background:var(--light); color:var(--primary); }
+.drop-zone i { font-size:1.8rem; margin-bottom:6px; display:block; }
+
+/* ===== TOAST ===== */
+.toast-container { position:fixed; top:58px; left:50%; transform:translateX(-50%); z-index:3000; display:flex; flex-direction:column; gap:6px; }
+.toast { background:white; padding:10px 18px; border-radius:10px; box-shadow:var(--shadow-lg); display:flex; align-items:center; gap:8px; font-size:.85rem; font-weight:600; animation:toastIn .3s ease; min-width:260px; }
+.toast.success { border-right:3px solid var(--success); }
+.toast.error { border-right:3px solid var(--danger); }
+.toast.info { border-right:3px solid var(--primary); }
+.toast.warning { border-right:3px solid var(--warning); }
+@keyframes toastIn { from{transform:translateY(-15px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+/* ===== SPECIAL EFFECTS ===== */
+.laser-dot {
+  position:fixed; width:14px; height:14px; background:radial-gradient(circle,#ff0000,transparent 70%);
+  border-radius:50%; pointer-events:none; z-index:900; box-shadow:0 0 12px #ff0000; display:none;
+}
+.laser-dot.on { display:block; }
+.spotlight {
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,.75); pointer-events:none; z-index:300; display:none;
+}
+.spotlight.on { display:block; }
+.spotlight .hole {
+  position:absolute; width:200px; height:200px; border-radius:50%;
+  background:radial-gradient(circle,transparent 30%,rgba(0,0,0,.75) 70%);
+  transform:translate(-50%,-50%);
+}
+.magnifier {
+  position:fixed; width:150px; height:150px; border-radius:50%; border:3px solid var(--primary);
+  background:white; overflow:hidden; pointer-events:none; z-index:600; display:none; box-shadow:var(--shadow-lg);
+}
+.magnifier.on { display:block; }
+#magCanvas { position:absolute; }
+.curtain {
+  position:fixed; background:var(--dark); z-index:300; transition:all .5s ease;
+}
+.curtain-top { top:0; left:0; width:100%; height:50%; }
+.curtain-bottom { bottom:0; left:0; width:100%; height:50%; }
+.curtain.closed { height:0 !important; }
+.timer-float {
+  position:fixed; top:56px; left:50%; transform:translateX(-50%);
+  background:white; border-radius:12px; padding:12px 18px; box-shadow:var(--shadow-lg);
+  z-index:500; display:none; flex-direction:column; align-items:center; gap:6px;
+}
+.timer-float.on { display:flex; }
+.timer-display { font-size:1.6rem; font-weight:900; color:var(--dark); font-variant-numeric:tabular-nums; }
+.timer-btns { display:flex; gap:6px; }
+.t-btn { width:28px; height:28px; border:none; border-radius:50%; cursor:pointer; font-size:.7rem; color:white; display:flex; align-items:center; justify-content:center; }
+.t-btn.play { background:var(--success); }
+.t-btn.pause { background:var(--warning); }
+.t-btn.reset { background:var(--danger); }
+.timer-presets { display:flex; gap:4px; }
+.timer-presets .btn { padding:3px 8px; font-size:.65rem; }
+
+/* Zoom info */
+.zoom-info {
+  position:fixed; bottom:80px; left:16px; background:rgba(0,0,0,.55);
+  color:white; padding:6px 12px; border-radius:8px; font-size:.75rem; z-index:400; pointer-events:none;
+}
+
+/* Hint */
+.hint-bar {
+  position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+  background:rgba(0,0,0,.65); color:white; padding:8px 16px; border-radius:20px;
+  font-size:.75rem; z-index:600; opacity:0; transition:opacity .3s; pointer-events:none; white-space:nowrap;
+}
+.hint-bar.show { opacity:1; }
+
+/* ===== TEXT INPUT OVERLAY ===== */
+.text-input-overlay {
+  position:fixed; z-index:2001; display:none; flex-direction:column; gap:4px;
+}
+.text-input-overlay.active { display:flex; }
+.text-toolbar {
+  display:flex; gap:4px; align-items:center; background:#fff; border-radius:10px;
+  padding:4px 8px; box-shadow:0 4px 20px rgba(0,0,0,0.15); direction:ltr;
+}
+.text-toolbar .color-dot {
+  width:18px; height:18px; border-radius:50%; cursor:pointer; border:2px solid transparent;
+  transition:transform .2s;
+}
+.text-toolbar .color-dot:hover { transform:scale(1.2); }
+.text-toolbar .color-dot.active { border-color:#1e293b; box-shadow:0 0 0 2px white, 0 0 0 3px #1e293b; }
+.text-toolbar select {
+  border:none; background:#f5f6f8; border-radius:6px; padding:2px 6px; font-size:12px; cursor:pointer;
+}
+.text-toolbar button {
+  border:none; background:#f5f6f8; border-radius:6px; width:24px; height:24px; cursor:pointer;
+  font-size:12px; display:flex; align-items:center; justify-content:center; transition:.2s;
+}
+.text-toolbar button:hover { background:var(--primary); color:white; }
+.text-toolbar button.active { background:var(--primary); color:white; }
+.text-area-input {
+  min-width:200px; min-height:40px; background:rgba(255,255,255,0.98);
+  border:2px solid var(--primary); border-radius:10px; padding:10px 14px;
+  font-family:'Tajawal','Amiri',sans-serif; font-size:20px; color:var(--text);
+  outline:none; direction:rtl; box-shadow:0 4px 20px rgba(0,0,0,0.1);
+  resize:both; overflow:auto; line-height:1.5; white-space:pre-wrap;
+}
+
+/* ===== PRESENT MODE ===== */
+body.present .top-bar { transform:translateY(-100%); }
+body.present .canvas-wrap { top:0; }
+body.present .toolbar-dock { transform:translateX(-50%) translateY(140px); }
+body.present .side-fab { transform:translateX(80px); opacity:0; }
+body.present .side-panel { display:none !important; }
+body.present .science-panel { display:none !important; }
+body.present .calc-panel { display:none !important; }
+body.present .worksheet-panel { display:none !important; }
+body.present .zoom-info { bottom:16px; }
+body.present:hover .toolbar-dock { transform:translateX(-50%) translateY(0); opacity:1; }
+body.present:hover .side-fab { transform:translateX(0); opacity:1; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#ddd; border-radius:3px; }
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px) {
+  .toolbar-dock { bottom:10px; padding:4px 6px; }
+  .tb-btn { width:36px; height:36px; }
+  .tb-btn span { display:none; }
+  .side-panel { width:calc(100% - 32px); right:16px; }
+  .side-fab { right:10px; }
+  .fab { width:44px; height:44px; font-size:1rem; }
+  .staff-line { display:none !important; }
+}
+</style>
+
+<base target="_blank">
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="top-bar" id="topBar">
+  <div class="logo">
+    <i class="fas fa-chalkboard-teacher"></i>
+    <span>سبورة المعرفة</span>
+  </div>
+  <div class="staff-line">
+    <span><i class="fas fa-school" style="margin-left:4px"></i>مدرسة المعرفة الثانوية للبنات</span>
+    <span><i class="fas fa-user-tie" style="margin-left:4px"></i>الأستاذة: ...</span>
+    <span><i class="fas fa-book" style="margin-left:4px"></i>المادة - الصف</span>
+    <span><i class="fas fa-clock" style="margin-left:4px"></i><span id="sessionTimer">00:00</span></span>
+    <span><i class="fas fa-users" style="margin-left:4px"></i><span id="onlineCount">0</span> / <span id="totalCount">0</span></span>
+  </div>
+  <div class="top-actions">
+    <button class="top-btn" onclick="toggleHeader()" title="إخفاء/إظهار الشريط العلوي">
+      <i class="fas fa-chevron-up"></i>
+    </button>
+    <button class="top-btn" onclick="toggleLaser()" title="مؤشر الليزر (K)">
+      <i class="fas fa-bullseye"></i>
+    </button>
+    <button class="top-btn" onclick="toggleSpotlight()" title="وضع الكشاف (S)">
+      <i class="fas fa-lightbulb"></i>
+    </button>
+    <button class="top-btn" onclick="toggleMagnifier()" title="المكبر (G)">
+      <i class="fas fa-search-plus"></i>
+    </button>
+    <button class="top-btn" onclick="toggleCurtain()" title="الستارة (F)">
+      <i class="fas fa-theater-masks"></i>
+    </button>
+    <button class="top-btn" onclick="toggleTimer()" title="المؤقت (N)">
+      <i class="fas fa-stopwatch"></i>
+    </button>
+    <button class="top-btn" onclick="togglePresentMode()" title="وضع العرض الكامل (F11)">
+      <i class="fas fa-expand"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ===== CANVAS ===== -->
+<div class="canvas-wrap" id="canvasWrap" onclick="document.getElementById('mainCanvas').focus()">
+  <canvas id="mainCanvas" tabindex="0"></canvas>
+</div>
+
+<!-- ===== TOOLBAR DOCK (MAIN TOOLS) ===== -->
+<div class="toolbar-dock" id="toolbarDock">
+  <!-- Tools -->
+  <div class="tg">
+    <div class="tg-label">أدوات</div>
+    <button class="tb-btn active" data-tool="select" onclick="setTool('select')" style="--btn-color:#64748b;" title="التحديد (V)">
+      <span class="hotkey">V</span>
+      <i class="fas fa-mouse-pointer"></i>
+      <span>تحديد</span>
+    </button>
+    <button class="tb-btn" data-tool="pen" onclick="setTool('pen')" style="--btn-color:#1a5f7a;" title="القلم (P)">
+      <span class="hotkey">P</span>
+      <i class="fas fa-pen"></i>
+      <span>قلم</span>
+    </button>
+    <button class="tb-btn" data-tool="highlighter" onclick="setTool('highlighter')" style="--btn-color:#f9d423;" title="التظليل (H)">
+      <span class="hotkey">H</span>
+      <i class="fas fa-highlighter"></i>
+      <span>تظليل</span>
+    </button>
+    <button class="tb-btn" data-tool="eraser" onclick="setTool('eraser')" style="--btn-color:#e74c3c;" title="الممحاة (E)">
+      <span class="hotkey">E</span>
+      <i class="fas fa-eraser"></i>
+      <span>ممحاة</span>
+    </button>
+    <button class="tb-btn" data-tool="text" onclick="setTool('text')" style="--btn-color:#8e44ad;" title="النص (T)">
+      <span class="hotkey">T</span>
+      <i class="fas fa-font"></i>
+      <span>نص</span>
+    </button>
+  </div>
+
+  <!-- Shapes -->
+  <div class="tg">
+    <div class="tg-label">أشكال</div>
+    <button class="tb-btn" data-tool="line" onclick="setTool('line')" style="--btn-color:#34495e;" title="خط (L)">
+      <span class="hotkey">L</span>
+      <i class="fas fa-minus"></i>
+      <span>خط</span>
+    </button>
+    <button class="tb-btn" data-tool="arrow" onclick="setTool('arrow')" style="--btn-color:#34495e;" title="سهم (A)">
+      <span class="hotkey">A</span>
+      <i class="fas fa-long-arrow-alt-right"></i>
+      <span>سهم</span>
+    </button>
+    <button class="tb-btn" data-tool="rect" onclick="setTool('rect')" style="--btn-color:#34495e;" title="مستطيل (R)">
+      <span class="hotkey">R</span>
+      <i class="far fa-square"></i>
+      <span>مستطيل</span>
+    </button>
+    <button class="tb-btn" data-tool="circle" onclick="setTool('circle')" style="--btn-color:#34495e;" title="دائرة (C)">
+      <span class="hotkey">C</span>
+      <i class="far fa-circle"></i>
+      <span>دائرة</span>
+    </button>
+    <button class="tb-btn" data-tool="triangle" onclick="setTool('triangle')" style="--btn-color:#34495e;" title="مثلث">
+      <i class="fas fa-play" style="transform:rotate(-90deg)"></i>
+      <span>مثلث</span>
+    </button>
+    <button class="tb-btn" data-tool="star" onclick="setTool('star')" style="--btn-color:#34495e;" title="نجمة">
+      <i class="far fa-star"></i>
+      <span>نجمة</span>
+    </button>
+  </div>
+
+  <!-- Math Tools -->
+  <div class="tg">
+    <div class="tg-label">رياضيات</div>
+    <button class="tb-btn" data-tool="ruler" onclick="setTool('ruler')" style="--btn-color:#e67e22;" title="مسطرة">
+      <i class="fas fa-ruler"></i>
+      <span>مسطرة</span>
+    </button>
+    <button class="tb-btn" data-tool="compass" onclick="setTool('compass')" style="--btn-color:#e67e22;" title="فرجار">
+      <i class="fas fa-drafting-compass"></i>
+      <span>فرجار</span>
+    </button>
+    <button class="tb-btn" data-tool="polygon" onclick="setTool('polygon')" style="--btn-color:#e67e22;" title="مضلع">
+      <i class="fas fa-draw-polygon"></i>
+      <span>مضلع</span>
+    </button>
+    <button class="tb-btn" data-tool="angle" onclick="setTool('angle')" style="--btn-color:#e67e22;" title="زاوية">
+      <i class="fas fa-angle-right"></i>
+      <span>زاوية</span>
+    </button>
+  </div>
+
+  <!-- Colors -->
+  <div class="tg tg-colors">
+    <div class="tg-label" style="writing-mode:horizontal-tb;">ألوان</div>
+    <div class="c-dot active" data-color="#1a5f7a" style="background:#1a5f7a" onclick="setColor('#1a5f7a')"></div>
+    <div class="c-dot" data-color="#c84b31" style="background:#c84b31" onclick="setColor('#c84b31')"></div>
+    <div class="c-dot" data-color="#27ae60" style="background:#27ae60" onclick="setColor('#27ae60')"></div>
+    <div class="c-dot" data-color="#f39c12" style="background:#f39c12" onclick="setColor('#f39c12')"></div>
+    <div class="c-dot" data-color="#8e44ad" style="background:#8e44ad" onclick="setColor('#8e44ad')"></div>
+    <div class="c-dot" data-color="#2c3e50" style="background:#2c3e50" onclick="setColor('#2c3e50')"></div>
+    <div class="c-dot" data-color="#e74c3c" style="background:#e74c3c" onclick="setColor('#e74c3c')"></div>
+    <div class="c-dot" data-color="#000000" style="background:#000000" onclick="setColor('#000000')"></div>
+  </div>
+
+  <!-- Size -->
+  <div class="tg tg-size">
+    <div class="tg-label" style="writing-mode:horizontal-tb;">حجم</div>
+    <input type="range" min="1" max="20" value="3" oninput="setSize(this.value)" id="sizeSlider">
+    <span id="sizeVal">3</span>
+  </div>
+
+  <!-- Actions -->
+  <div class="tg">
+    <div class="tg-label">إجراءات</div>
+    <button class="tb-btn" onclick="undo()" style="--btn-color:#7f8c8d;" title="تراجع (Ctrl+Z)">
+      <i class="fas fa-undo"></i>
+      <span>تراجع</span>
+    </button>
+    <button class="tb-btn" onclick="redo()" style="--btn-color:#7f8c8d;" title="إعادة (Ctrl+Y)">
+      <i class="fas fa-redo"></i>
+      <span>إعادة</span>
+    </button>
+    <button class="tb-btn" onclick="clearBoard()" style="--btn-color:#e74c3c;" title="مسح السبورة (Delete)">
+      <i class="fas fa-trash-alt"></i>
+      <span>مسح</span>
+    </button>
+    <button class="tb-btn" onclick="resetView()" style="--btn-color:#3498db;" title="إعادة التمركز (Home)">
+      <i class="fas fa-compress-arrows-alt"></i>
+      <span>تمركز</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== SCIENCE SYMBOLS PANEL ===== -->
+<div class="science-panel" id="sciencePanel">
+  <div class="sc-group">
+    <div class="sc-group-title">رياضيات</div>
+    <button class="sc-btn math" onclick="insertSymbol('π')">π</button>
+    <button class="sc-btn math" onclick="insertSymbol('√')">√</button>
+    <button class="sc-btn math" onclick="insertSymbol('∫')">∫</button>
+    <button class="sc-btn math" onclick="insertSymbol('∑')">∑</button>
+    <button class="sc-btn math" onclick="insertSymbol('∞')">∞</button>
+    <button class="sc-btn math" onclick="insertSymbol('≠')">≠</button>
+    <button class="sc-btn math" onclick="insertSymbol('≈')">≈</button>
+    <button class="sc-btn math" onclick="insertSymbol('°')">°</button>
+    <button class="sc-btn math" onclick="insertSymbol('±')">±</button>
+    <button class="sc-btn math" onclick="insertSymbol('×')">×</button>
+    <button class="sc-btn math" onclick="insertSymbol('÷')">÷</button>
+    <button class="sc-btn math" onclick="insertSymbol('²')">²</button>
+    <button class="sc-btn math" onclick="insertSymbol('³')">³</button>
+    <button class="sc-btn math" onclick="insertSymbol('½')">½</button>
+    <button class="sc-btn math" onclick="insertSymbol('¼')">¼</button>
+  </div>
+  <div class="sc-group">
+    <div class="sc-group-title">فيزياء</div>
+    <button class="sc-btn physics" onclick="insertSymbol('Ω')">Ω</button>
+    <button class="sc-btn physics" onclick="insertSymbol('λ')">λ</button>
+    <button class="sc-btn physics" onclick="insertSymbol('μ')">μ</button>
+    <button class="sc-btn physics" onclick="insertSymbol('ν')">ν</button>
+    <button class="sc-btn physics" onclick="insertSymbol('ρ')">ρ</button>
+    <button class="sc-btn physics" onclick="insertSymbol('σ')">σ</button>
+    <button class="sc-btn physics" onclick="insertSymbol('τ')">τ</button>
+    <button class="sc-btn physics" onclick="insertSymbol('φ')">φ</button>
+    <button class="sc-btn physics" onclick="insertSymbol('ψ')">ψ</button>
+    <button class="sc-btn physics" onclick="insertSymbol('ω')">ω</button>
+    <button class="sc-btn physics" onclick="insertSymbol('Δ')">Δ</button>
+    <button class="sc-btn physics" onclick="insertSymbol('∇')">∇</button>
+    <button class="sc-btn physics" onclick="insertSymbol('←')">←</button>
+    <button class="sc-btn physics" onclick="insertSymbol('→')">→</button>
+    <button class="sc-btn physics" onclick="insertSymbol('↑')">↑</button>
+  </div>
+  <div class="sc-group">
+    <div class="sc-group-title">كيمياء</div>
+    <button class="sc-btn chem" onclick="insertSymbol('→')">→</button>
+    <button class="sc-btn chem" onclick="insertSymbol('⇌')">⇌</button>
+    <button class="sc-btn chem" onclick="insertSymbol('↑')">↑</button>
+    <button class="sc-btn chem" onclick="insertSymbol('↓')">↓</button>
+    <button class="sc-btn chem" onclick="insertSymbol('Δ')">Δ</button>
+    <button class="sc-btn chem" onclick="insertSymbol('°C')">°C</button>
+    <button class="sc-btn chem" onclick="insertSymbol('±')">±</button>
+    <button class="sc-btn chem" onclick="insertSymbol('α')">α</button>
+    <button class="sc-btn chem" onclick="insertSymbol('β')">β</button>
+    <button class="sc-btn chem" onclick="insertSymbol('γ')">γ</button>
+    <button class="sc-btn chem" onclick="insertSymbol('δ')">δ</button>
+    <button class="sc-btn chem" onclick="insertSymbol('ε')">ε</button>
+    <button class="sc-btn chem" onclick="insertSymbol('θ')">θ</button>
+    <button class="sc-btn chem" onclick="insertSymbol('κ')">κ</button>
+    <button class="sc-btn chem" onclick="insertSymbol('λ')">λ</button>
+  </div>
+  <div class="sc-group">
+    <div class="sc-group-title">أحياء</div>
+    <button class="sc-btn bio" onclick="insertSymbol('♂')">♂</button>
+    <button class="sc-btn bio" onclick="insertSymbol('♀')">♀</button>
+    <button class="sc-btn bio" onclick="insertSymbol('✓')">✓</button>
+    <button class="sc-btn bio" onclick="insertSymbol('✗')">✗</button>
+    <button class="sc-btn bio" onclick="insertSymbol('♠')">♠</button>
+    <button class="sc-btn bio" onclick="insertSymbol('♣')">♣</button>
+    <button class="sc-btn bio" onclick="insertSymbol('♥')">♥</button>
+    <button class="sc-btn bio" onclick="insertSymbol('♦')">♦</button>
+    <button class="sc-btn bio" onclick="insertSymbol('★')">★</button>
+    <button class="sc-btn bio" onclick="insertSymbol('☆')">☆</button>
+    <button class="sc-btn bio" onclick="insertSymbol('●')">●</button>
+    <button class="sc-btn bio" onclick="insertSymbol('○')">○</button>
+    <button class="sc-btn bio" onclick="insertSymbol('■')">■</button>
+    <button class="sc-btn bio" onclick="insertSymbol('□')">□</button>
+    <button class="sc-btn bio" onclick="insertSymbol('▲')">▲</button>
+  </div>
+</div>
+
+<!-- ===== CALCULATOR PANEL ===== -->
+<div class="calc-panel" id="calcPanel">
+  <div class="calc-header">
+    <h3><i class="fas fa-calculator" style="margin-left:6px"></i>آلة حاسبة</h3>
+    <button class="modal-close" onclick="toggleCalc()"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="calc-screen" id="calcScreen">0</div>
+  <div class="calc-keys">
+    <button class="calc-key ac" onclick="calcClear()">AC</button>
+    <button class="calc-key" onclick="calcOp('(')">(</button>
+    <button class="calc-key" onclick="calcOp(')')">)</button>
+    <button class="calc-key op" onclick="calcOp('/')">÷</button>
+    <button class="calc-key" onclick="calcNum('7')">7</button>
+    <button class="calc-key" onclick="calcNum('8')">8</button>
+    <button class="calc-key" onclick="calcNum('9')">9</button>
+    <button class="calc-key op" onclick="calcOp('*')">×</button>
+    <button class="calc-key" onclick="calcNum('4')">4</button>
+    <button class="calc-key" onclick="calcNum('5')">5</button>
+    <button class="calc-key" onclick="calcNum('6')">6</button>
+    <button class="calc-key op" onclick="calcOp('-')">−</button>
+    <button class="calc-key" onclick="calcNum('1')">1</button>
+    <button class="calc-key" onclick="calcNum('2')">2</button>
+    <button class="calc-key" onclick="calcNum('3')">3</button>
+    <button class="calc-key op" onclick="calcOp('+')">+</button>
+    <button class="calc-key" onclick="calcNum('0')">0</button>
+    <button class="calc-key" onclick="calcNum('.')">.</button>
+    <button class="calc-key op" onclick="calcOp('**')">^</button>
+    <button class="calc-key eq" onclick="calcEqual()">=</button>
+  </div>
+</div>
+
+<!-- ===== WORKSHEET PANEL ===== -->
+<div class="worksheet-panel" id="worksheetPanel">
+  <div class="ws-header">
+    <h3><i class="fas fa-file-alt" style="margin-left:6px"></i>أوراق العمل</h3>
+    <button class="modal-close" onclick="toggleWorksheetPanel()"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="ws-body">
+    <div class="form-group">
+      <div class="drop-zone" onclick="document.getElementById('wsFile').click()">
+        <i class="fas fa-cloud-upload-alt"></i>
+        <span>اسحبي ملف PDF أو صورة أو انقري للاختيار</span>
+      </div>
+      <input type="file" id="wsFile" accept=".pdf,.png,.jpg,.jpeg" style="display:none" onchange="handleWorksheetUpload(event)">
+    </div>
+    <div id="worksheetList"></div>
+  </div>
+</div>
+
+<!-- ===== TEXT INPUT OVERLAY ===== -->
+<div class="text-input-overlay" id="textInputOverlay">
+  <div class="text-toolbar" id="textToolbar">
+    <div class="color-dot active" data-color="#1a5f7a" style="background:#1a5f7a" onclick="setTextColor(this)"></div>
+    <div class="color-dot" data-color="#c84b31" style="background:#c84b31" onclick="setTextColor(this)"></div>
+    <div class="color-dot" data-color="#27ae60" style="background:#27ae60" onclick="setTextColor(this)"></div>
+    <div class="color-dot" data-color="#f39c12" style="background:#f39c12" onclick="setTextColor(this)"></div>
+    <div class="color-dot" data-color="#8e44ad" style="background:#8e44ad" onclick="setTextColor(this)"></div>
+    <div class="color-dot" data-color="#2c3e50" style="background:#2c3e50" onclick="setTextColor(this)"></div>
+    <div class="color-dot" data-color="#e74c3c" style="background:#e74c3c" onclick="setTextColor(this)"></div>
+    <div class="color-dot" data-color="#000000" style="background:#000000" onclick="setTextColor(this)"></div>
+    <select id="textFontSize" onchange="changeTextSize(this.value)">
+      <option value="16">16</option>
+      <option value="20" selected>20</option>
+      <option value="24">24</option>
+      <option value="28">28</option>
+      <option value="32">32</option>
+      <option value="40">40</option>
+      <option value="48">48</option>
+      <option value="64">64</option>
+    </select>
+    <button id="textBoldBtn" onclick="toggleTextBold()" title="عريض"><i class="fas fa-bold"></i></button>
+    <button onclick="insertSymbol('→')" title="سهم"><i class="fas fa-long-arrow-alt-right"></i></button>
+    <button onclick="cancelText()" title="إلغاء" style="background:#e74c3c;color:white"><i class="fas fa-times"></i></button>
+    <button onclick="finalizeText()" title="إدراج" style="background:#27ae60;color:white"><i class="fas fa-check"></i></button>
+  </div>
+  <div class="text-area-input" id="textAreaInput" contenteditable="true" placeholder="اكتبي هنا..."></div>
+</div>
+
+<!-- ===== SPECIAL EFFECTS ===== -->
+<div class="laser-dot" id="laserDot"></div>
+<div class="spotlight" id="spotlight">
+  <div class="hole" id="spotlightHole"></div>
+</div>
+<div class="magnifier" id="magnifier">
+  <canvas id="magCanvas" width="150" height="150"></canvas>
+</div>
+<div class="curtain curtain-top" id="curtainTop"></div>
+<div class="curtain curtain-bottom" id="curtainBottom"></div>
+
+<!-- ===== TIMER ===== -->
+<div class="timer-float" id="timerFloat">
+  <div class="timer-display" id="timerDisplay">00:00</div>
+  <div class="timer-btns">
+    <button class="t-btn play" onclick="startTimer()"><i class="fas fa-play"></i></button>
+    <button class="t-btn pause" onclick="pauseTimer()"><i class="fas fa-pause"></i></button>
+    <button class="t-btn reset" onclick="resetTimer()"><i class="fas fa-undo"></i></button>
+  </div>
+  <div class="timer-presets">
+    <button class="btn btn-sm btn-secondary" onclick="setTimer(1)">1 د</button>
+    <button class="btn btn-sm btn-secondary" onclick="setTimer(5)">5 د</button>
+    <button class="btn btn-sm btn-secondary" onclick="setTimer(10)">10 د</button>
+    <button class="btn btn-sm btn-secondary" onclick="setTimer(15)">15 د</button>
+  </div>
+</div>
+
+<!-- ===== ZOOM INFO ===== -->
+<div class="zoom-info" id="zoomInfo">100% | 0,0</div>
+
+<!-- ===== HINT BAR ===== -->
+<div class="hint-bar" id="hintBar"></div>
+
+<!-- ===== SIDE FAB BUTTONS ===== -->
+<div class="side-fab top" id="sideFabTop">
+  <button class="fab present" onclick="togglePresentMode()" title="وضع العرض الكامل (F11)">
+    <i class="fas fa-expand"></i>
+  </button>
+  <button class="fab science" onclick="toggleSciencePanel()" title="رموز العلوم">
+    <i class="fas fa-atom"></i>
+  </button>
+  <button class="fab calc" onclick="toggleCalc()" title="آلة حاسبة">
+    <i class="fas fa-calculator"></i>
+  </button>
+  <button class="fab" style="background:#e67e22;" onclick="toggleWorksheetPanel()" title="أوراق العمل">
+    <i class="fas fa-file-alt"></i>
+  </button>
+</div>
+
+<div class="side-fab bottom" id="sideFabBottom">
+  <button class="fab students" onclick="togglePanel('students')" title="الطلاب">
+    <i class="fas fa-users"></i>
+    <span class="badge" id="badgeStudents">0</span>
+  </button>
+  <button class="fab answers" onclick="togglePanel('answers')" title="الإجابات">
+    <i class="fas fa-comments"></i>
+    <span class="badge" id="badgeAnswers">0</span>
+  </button>
+  <button class="fab quiz" onclick="togglePanel('quiz')" title="أسئلة تفاعلية">
+    <i class="fas fa-question-circle"></i>
+    <span class="badge" id="badgeQuiz">0</span>
+  </button>
+  <button class="fab save" onclick="openSaveModal()" title="حفظ الدرس">
+    <i class="fas fa-save"></i>
+  </button>
+</div>
+
+<!-- ===== SIDE PANEL ===== -->
+<div class="side-panel" id="sidePanel">
+  <div class="sp-header">
+    <h3 id="spTitle">الطلاب</h3>
+    <button class="sp-close" onclick="closePanel()"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="sp-tabs" id="spTabs">
+    <button class="sp-tab active" onclick="switchTab('students')">الطلاب</button>
+    <button class="sp-tab" onclick="switchTab('answers')">الإجابات</button>
+    <button class="sp-tab" onclick="switchTab('analytics')">تحليلات</button>
+    <button class="sp-tab" onclick="switchTab('quiz')">أسئلة</button>
+  </div>
+  <div class="sp-body" id="spBody">
+    <!-- Students -->
+    <div class="sp-section active" id="sp-students">
+      <div class="attendance-bar">
+        <div class="att-stat present" id="attPresent">حاضر: 0</div>
+        <div class="att-stat absent" id="attAbsent">غائب: 0</div>
+        <div class="att-stat late" id="attLate">متأخر: 0</div>
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:12px;">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openModal('addStudentModal')"><i class="fas fa-plus"></i> طالبة</button>
+        <button class="btn btn-secondary btn-sm" onclick="openModal('bulkModal')"><i class="fas fa-file-excel"></i></button>
+        <button class="btn btn-success btn-sm" onclick="markAllPresent()"><i class="fas fa-check"></i></button>
+      </div>
+      <div id="studentsList"></div>
+    </div>
+    <!-- Answers -->
+    <div class="sp-section" id="sp-answers">
+      <div style="display:flex; gap:6px; margin-bottom:12px;">
+        <button class="btn btn-success btn-sm" style="flex:1;" onclick="showAllAnswers()">إظهار الكل</button>
+        <button class="btn btn-danger btn-sm" onclick="hideAllAnswers()">إخفاء</button>
+        <button class="btn btn-primary btn-sm" onclick="exportAnswers()"><i class="fas fa-download"></i></button>
+      </div>
+      <div id="answersList"></div>
+    </div>
+    <!-- Analytics -->
+    <div class="sp-section" id="sp-analytics">
+      <div class="an-card">
+        <h4>إجمالي التفاعلات</h4>
+        <div class="an-num" id="totalInteractions">0</div>
+        <div class="an-chart" id="anChart"></div>
+      </div>
+      <div style="font-weight:700; font-size:.8rem; color:var(--dark); margin-bottom:8px;"><i class="fas fa-trophy" style="margin-left:4px"></i>أكثر الطلاب تفاعلاً</div>
+      <div class="top-list" id="topList"></div>
+      <div style="margin-top:16px; padding:12px; background:var(--gray); border-radius:10px;">
+        <div style="font-weight:700; font-size:.8rem; color:var(--dark); margin-bottom:8px;">
+          <i class="fas fa-chart-pie" style="margin-left:4px"></i>توزيع الحضور
+        </div>
+        <canvas id="attendanceChart" height="120"></canvas>
+      </div>
+      <div style="margin-top:16px; padding:12px; background:var(--gray); border-radius:10px;">
+        <div style="font-weight:700; font-size:.8rem; color:var(--dark); margin-bottom:8px;">
+          <i class="fas fa-chart-line" style="margin-left:4px"></i>أداء الاختبارات
+        </div>
+        <canvas id="performanceChart" height="120"></canvas>
+      </div>
+    </div>
+    <!-- Quiz -->
+    <div class="sp-section" id="sp-quiz">
+      <div style="display:flex; gap:6px; margin-bottom:12px;">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openModal('quizModal')"><i class="fas fa-plus"></i> سؤال</button>
+        <button class="btn btn-secondary btn-sm" onclick="openModal('quizBankModal')"><i class="fas fa-book"></i></button>
+        <button class="btn btn-success btn-sm" onclick="openModal('importQuizModal')"><i class="fas fa-file-import"></i></button>
+      </div>
+      <div id="quizList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ===== MODALS ===== -->
+<!-- Add Student -->
+<div class="modal-overlay" id="addStudentModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>إضافة طالبة</h2>
+      <button class="modal-close" onclick="closeModal('addStudentModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">الاسم الكامل</label>
+        <input type="text" class="form-input" id="studentName" placeholder="اسم الطالبة">
+      </div>
+      <div class="form-group">
+        <label class="form-label">رقم الجلوس / الهوية</label>
+        <input type="text" class="form-input" id="studentId" placeholder="مثال: 202501">
+      </div>
+      <div class="form-group">
+        <label class="form-label">الصف / المجموعة</label>
+        <input type="text" class="form-input" id="studentClass" placeholder="... - أ">
+      </div>
+      <div class="form-group">
+        <label class="form-label">حالة الحضور</label>
+        <select class="form-select" id="studentAttendance">
+          <option value="present">حاضرة</option>
+          <option value="absent">غائبة</option>
+          <option value="late">متأخرة</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">عبارة تشجيعية جاهزة</label>
+        <div class="chip-grid">
+          <div class="chip" onclick="selectChip(this)">🌟 ممتازة!</div>
+          <div class="chip" onclick="selectChip(this)">💪 أحسنتِ!</div>
+          <div class="chip" onclick="selectChip(this)">🎯 رائعة!</div>
+          <div class="chip" onclick="selectChip(this)">🏆 فخورة بكِ!</div>
+          <div class="chip" onclick="selectChip(this)">✨ إبداع!</div>
+          <div class="chip" onclick="selectChip(this)">🚀 تقدم رائع!</div>
+          <div class="chip" onclick="selectChip(this)">⭐ brillant</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ملاحظات</label>
+        <textarea class="form-textarea" id="studentNotes" placeholder="ملاحظات إضافية..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('addStudentModal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="addStudent()">إضافة</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Import -->
+<div class="modal-overlay" id="bulkModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>استيراد الطلاب</h2>
+      <button class="modal-close" onclick="closeModal('bulkModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">أدخلي قائمة الطلاب (اسم واحد في كل سطر)</label>
+        <textarea class="form-textarea" id="bulkNames" rows="8" placeholder="...
+...
+......"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الصف / المجموعة</label>
+        <input type="text" class="form-input" id="bulkClass" placeholder="... - أ">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('bulkModal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="bulkAddStudents()">استيراد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quiz Modal -->
+<div class="modal-overlay" id="quizModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>سؤال تفاعلي</h2>
+      <button class="modal-close" onclick="closeModal('quizModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">نص السؤال</label>
+        <textarea class="form-textarea" id="quizQuestion" rows="3" placeholder="اكتبي السؤال هنا..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الخيارات (ضعي صح ✓ أمام الإجابة الصحيحة)</label>
+        <div id="quizOptions">
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <input type="radio" name="correctOpt" value="0" checked>
+            <input type="text" class="form-input" placeholder="الخيار أ" id="opt0">
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <input type="radio" name="correctOpt" value="1">
+            <input type="text" class="form-input" placeholder="الخيار ب" id="opt1">
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <input type="radio" name="correctOpt" value="2">
+            <input type="text" class="form-input" placeholder="الخيار ج" id="opt2">
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <input type="radio" name="correctOpt" value="3">
+            <input type="text" class="form-input" placeholder="الخيار د" id="opt3">
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الوقت (ثوانٍ)</label>
+        <input type="number" class="form-input" id="quizTime" value="30" min="5" max="300">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('quizModal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="createQuiz()">إنشاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quiz Bank -->
+<div class="modal-overlay" id="quizBankModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>بنك الأسئلة</h2>
+      <button class="modal-close" onclick="closeModal('quizBankModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">اختيار سؤال جاهز</label>
+        <div class="chip-grid" id="quizBankList">
+          <div class="chip" onclick="selectBankQuiz(0)">فيزياء: قانون نيوتن</div>
+          <div class="chip" onclick="selectBankQuiz(1)">فيزياء: الحركة</div>
+          <div class="chip" onclick="selectBankQuiz(2)">رياضيات: معادلة</div>
+          <div class="chip" onclick="selectBankQuiz(3)">كيمياء: التفاعلات</div>
+          <div class="chip" onclick="selectBankQuiz(4)">أحياء: الخلية</div>
+          <div class="chip" onclick="selectBankQuiz(5)">فيزياء: الكهرباء</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('quizBankModal')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Quiz -->
+<div class="modal-overlay" id="importQuizModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>استيراد أسئلة</h2>
+      <button class="modal-close" onclick="closeModal('importQuizModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">صيغة JSON للأسئلة</label>
+        <textarea class="form-textarea" id="importQuizJson" rows="8" placeholder='[{"q":"السؤال","options":["أ","ب","ج","د"],"correct":0}]'></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('importQuizModal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="importQuizzes()">استيراد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Save Modal -->
+<div class="modal-overlay" id="saveModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>حفظ الدرس</h2>
+      <button class="modal-close" onclick="closeModal('saveModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">اسم الدرس</label>
+        <input type="text" class="form-input" id="saveName" placeholder="مثال: قانون نيوتن الثاني">
+      </div>
+      <div class="form-group">
+        <label class="form-label">الوصف</label>
+        <textarea class="form-textarea" id="saveDesc" rows="2" placeholder="وصف مختصر..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button class="btn btn-primary" onclick="saveAsImage()"><i class="fas fa-image"></i> صورة</button>
+        <button class="btn btn-primary" onclick="saveAsPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+        <button class="btn btn-secondary" onclick="saveAsJSON()"><i class="fas fa-code"></i> JSON</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('saveModal')">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== STATE ====================
+let currentTool = 'select';
+let currentColor = '#1a5f7a';
+let currentSize = 3;
+let isDrawing = false;
+let startX, startY;
+let canvas, ctx;
+let scale = 1;
+let offsetX = 0, offsetY = 0;
+let elements = [];
+let undoStack = [];
+let redoStack = [];
+let tempElement = null;
+let textInputActive = false;
+let textInputPos = {x:0, y:0};
+let textBold = false;
+let textColor = '#1a5f7a';
+let textSize = 20;
+
+let students = [];
+let answers = [];
+let quizzes = [];
+let worksheets = [];
+let sessionStart = Date.now();
+let timerInterval = null;
+let timerSeconds = 0;
+let timerRunning = false;
+let laserActive = false;
+let spotlightActive = false;
+let magnifierActive = false;
+let curtainActive = false;
+let presentMode = false;
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+  canvas = document.getElementById('mainCanvas');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  //
+  loadDemoData();
+
+  // Canvas events - mouse
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('mouseup', onMouseUp);
+  canvas.addEventListener('wheel', onWheel, {passive:false});
+  canvas.addEventListener('dblclick', onDoubleClick);
+
+  // Canvas events - touch
+  canvas.addEventListener('touchstart', onMouseDown, {passive:false});
+  canvas.addEventListener('touchmove', onMouseMove, {passive:false});
+  canvas.addEventListener('touchend', onMouseUp);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', onKeyDown);
+
+  // Session timer
+  setInterval(updateSessionTimer, 1000);
+
+  // Hint system
+  showHint('سبورة المعرفة جاهزة!');
+
+  // Initial render
+  renderAll();
+  updateBadges();
+});
+
+function resizeCanvas() {
+  if(!canvas || !ctx) return;
+  const wrap = document.getElementById('canvasWrap');
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  renderAll();
+}
+
+function loadDemoData() {
+  // No demo data - clean start
+  students = [];
+  answers = [];
+  quizzes = [];
+  worksheets = [];
+  renderStudents();
+  renderAnswers();
+  renderQuizzes();
+  updateBadges();
+  updateAttendanceStats();
+}
+
+// ==================== TOOLS ====================
+function setTool(tool) {
+  currentTool = tool;
+
+  // Update active state on all tool buttons
+  document.querySelectorAll('.tb-btn[data-tool]').forEach(b => {
+    b.classList.remove('active');
+  });
+  const activeBtn = document.querySelector(`.tb-btn[data-tool="${tool}"]`);
+  if(activeBtn) activeBtn.classList.add('active');
+
+  // Set cursor style
+  canvas.className = '';
+  switch(tool) {
+    case 'pen': canvas.classList.add('pen-mode'); break;
+    case 'highlighter': canvas.classList.add('highlighter-mode'); break;
+    case 'eraser': canvas.classList.add('eraser-mode'); break;
+    case 'text': canvas.classList.add('text-mode'); break;
+    case 'select': canvas.style.cursor = 'grab'; break;
+    default: canvas.style.cursor = 'crosshair';
+  }
+
+  showHint(`الأداة: ${getToolName(tool)}`);
+}
+
+function getToolName(t) {
+  const names = {select:'تحديد',pen:'قلم',highlighter:'تظليل',eraser:'ممحاة',text:'نص',
+    line:'خط',arrow:'سهم',rect:'مستطيل',circle:'دائرة',triangle:'مثلث',star:'نجمة',
+    ruler:'مسطرة',compass:'فرجار',polygon:'مضلع',angle:'زاوية'};
+  return names[t] || t;
+}
+
+function setColor(color) {
+  currentColor = color;
+  document.querySelectorAll('.c-dot').forEach(d => d.classList.remove('active'));
+  const dot = document.querySelector(`.c-dot[data-color="${color}"]`);
+  if(dot) dot.classList.add('active');
+
+  // Also update text toolbar colors
+  document.querySelectorAll('.text-toolbar .color-dot').forEach(d => d.classList.remove('active'));
+  const textDot = document.querySelector(`.text-toolbar .color-dot[data-color="${color}"]`);
+  if(textDot) textDot.classList.add('active');
+  textColor = color;
+}
+
+function setSize(val) {
+  currentSize = parseInt(val);
+  document.getElementById('sizeVal').textContent = val;
+}
+
+// ==================== CANVAS DRAWING ====================
+let isPanning = false;
+let panStartX = 0, panStartY = 0;
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  // Support both mouse and touch
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left - offsetX) / scale,
+    y: (clientY - rect.top - offsetY) / scale,
+    screenX: clientX,
+    screenY: clientY
+  };
+}
+
+function onMouseDown(e) {
+  if(e.button !== 0 && !e.touches) return; // Only left click
+
+  const pos = getCanvasPos(e);
+  startX = pos.x; startY = pos.y;
+
+  // Handle text tool
+  if(currentTool === 'text') {
+    openTextInput(pos.screenX, pos.screenY, pos.x, pos.y);
+    return;
+  }
+
+  // Handle select/pan tool
+  if(currentTool === 'select') {
+    isPanning = true;
+    panStartX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+    panStartY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
+
+  isDrawing = true;
+
+  // Free drawing tools
+  if(currentTool === 'pen' || currentTool === 'highlighter' || currentTool === 'eraser') {
+    tempElement = {
+      type: currentTool === 'eraser' ? 'eraser' : 'path',
+      points: [{x: pos.x, y: pos.y}],
+      color: currentTool === 'eraser' ? '#ffffff' : currentColor,
+      size: currentSize * (currentTool === 'highlighter' ? 4 : 1),
+      opacity: currentTool === 'highlighter' ? 0.35 : (currentTool === 'eraser' ? 1 : 1)
+    };
+  }
+  // Shape tools
+  else if(['line','arrow','rect','circle','triangle','star','ruler','compass','polygon','angle'].includes(currentTool)) {
+    tempElement = {
+      type: currentTool,
+      x1: pos.x, y1: pos.y,
+      x2: pos.x, y2: pos.y,
+      color: currentColor,
+      size: currentSize
+    };
+  }
+}
+
+function onMouseMove(e) {
+  // Handle special effects even when not drawing
+  if(!isDrawing && !isPanning) {
+    if(laserActive) updateLaser(e);
+    if(spotlightActive) updateSpotlight(e);
+    if(magnifierActive) updateMagnifier(e);
+    return;
+  }
+
+  const pos = getCanvasPos(e);
+
+  // Panning
+  if(isPanning) {
+    const clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+    const clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+    offsetX += (clientX - panStartX);
+    offsetY += (clientY - panStartY);
+    panStartX = clientX;
+    panStartY = clientY;
+    renderAll();
+    return;
+  }
+
+  // Drawing
+  if(!tempElement) return;
+
+  if(tempElement.type === 'path' || tempElement.type === 'eraser') {
+    tempElement.points.push({x: pos.x, y: pos.y});
+  } else {
+    tempElement.x2 = pos.x;
+    tempElement.y2 = pos.y;
+  }
+
+  renderAll();
+  drawTempElement();
+}
+
+function onMouseUp(e) {
+  if(isPanning) {
+    isPanning = false;
+    canvas.style.cursor = '';
+    return;
+  }
+
+  if(!isDrawing) return;
+  isDrawing = false;
+  canvas.style.cursor = '';
+
+  if(!tempElement) return;
+
+  // Save the element based on type
+  let shouldSave = false;
+
+  if(tempElement.type === 'path') {
+    shouldSave = tempElement.points.length > 2;
+  }
+  else if(tempElement.type === 'eraser') {
+    shouldSave = tempElement.points.length > 2;
+  }
+  else if(['line','arrow','rect','circle','triangle','star','ruler','compass','polygon','angle'].includes(tempElement.type)) {
+    const dx = Math.abs(tempElement.x2 - tempElement.x1);
+    const dy = Math.abs(tempElement.y2 - tempElement.y1);
+    shouldSave = dx > 3 || dy > 3;
+  }
+
+  if(shouldSave) {
+    pushUndo();
+    elements.push({...tempElement});
+    showToast(`تم الرسم: ${getToolName(tempElement.type)}`, 'success');
+  }
+
+  tempElement = null;
+  renderAll();
+}
+
+function onWheel(e) {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? 0.9 : 1.1;
+  const oldScale = scale;
+  scale = Math.max(0.1, Math.min(8, scale * delta));
+
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  offsetX = mx - (mx - offsetX) * (scale / oldScale);
+  offsetY = my - (my - offsetY) * (scale / oldScale);
+
+  updateZoomInfo();
+  renderAll();
+}
+
+function onDoubleClick(e) {
+  if(currentTool === 'text') {
+    const pos = getCanvasPos(e);
+    openTextInput(pos.screenX, pos.screenY, pos.x, pos.y);
+  }
+}
+
+function updateZoomInfo() {
+  document.getElementById('zoomInfo').textContent = `${Math.round(scale*100)}% | ${Math.round(offsetX)},${Math.round(offsetY)}`;
+}
+
+// ==================== RENDERING ====================
+function renderAll() {
+  if(!canvas || !ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(scale, scale);
+
+  // Grid background
+  drawGrid();
+
+  // All saved elements
+  elements.forEach(el => drawElement(el));
+
+  ctx.restore();
+}
+
+function drawGrid() {
+  const gridSize = 50;
+  ctx.save();
+  ctx.strokeStyle = '#e8e8e8';
+  ctx.lineWidth = 0.5 / scale;
+
+  const startX = Math.floor(-offsetX / scale / gridSize) * gridSize;
+  const startY = Math.floor(-offsetY / scale / gridSize) * gridSize;
+  const endX = startX + (canvas.width / scale) + gridSize * 2;
+  const endY = startY + (canvas.height / scale) + gridSize * 2;
+
+  for(let x = startX; x < endX; x += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(x, startY);
+    ctx.lineTo(x, endY);
+    ctx.stroke();
+  }
+  for(let y = startY; y < endY; y += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(startX, y);
+    ctx.lineTo(endX, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawElement(el) {
+  if(!el) return;
+  ctx.save();
+  ctx.strokeStyle = el.color || '#000';
+  ctx.fillStyle = el.color || '#000';
+  ctx.lineWidth = (el.size || 2) / scale;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if(el.opacity !== undefined && el.opacity !== 1) {
+    ctx.globalAlpha = el.opacity;
+  }
+
+  switch(el.type) {
+    case 'path':
+    case 'eraser':
+      if(el.points && el.points.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(el.points[0].x, el.points[0].y);
+        // Use quadratic curves for smoother lines
+        for(let i = 1; i < el.points.length - 1; i++) {
+          const xc = (el.points[i].x + el.points[i+1].x) / 2;
+          const yc = (el.points[i].y + el.points[i+1].y) / 2;
+          ctx.quadraticCurveTo(el.points[i].x, el.points[i].y, xc, yc);
+        }
+        if(el.points.length > 1) {
+          const last = el.points[el.points.length - 1];
+          ctx.lineTo(last.x, last.y);
+        }
+        ctx.stroke();
+      }
+      break;
+
+    case 'line':
+      ctx.beginPath();
+      ctx.moveTo(el.x1, el.y1);
+      ctx.lineTo(el.x2, el.y2);
+      ctx.stroke();
+      break;
+
+    case 'arrow':
+      drawArrow(ctx, el.x1, el.y1, el.x2, el.y2, el.size);
+      break;
+
+    case 'rect':
+      ctx.strokeRect(el.x1, el.y1, el.x2 - el.x1, el.y2 - el.y1);
+      break;
+
+    case 'circle':
+      const r = Math.sqrt((el.x2-el.x1)**2 + (el.y2-el.y1)**2);
+      ctx.beginPath();
+      ctx.arc(el.x1, el.y1, r, 0, Math.PI*2);
+      ctx.stroke();
+      break;
+
+    case 'triangle':
+      drawTriangle(ctx, el.x1, el.y1, el.x2, el.y2);
+      break;
+
+    case 'star':
+      drawStar(ctx, el.x1, el.y1, el.x2, el.y2);
+      break;
+
+    case 'ruler':
+      drawRuler(ctx, el.x1, el.y1, el.x2, el.y2, el.size);
+      break;
+
+    case 'compass':
+      drawCompass(ctx, el.x1, el.y1, el.x2, el.y2, el.size);
+      break;
+
+    case 'polygon':
+      drawPolygon(ctx, el.x1, el.y1, el.x2, el.y2, el.size);
+      break;
+
+    case 'angle':
+      drawAngle(ctx, el.x1, el.y1, el.x2, el.y2, el.size);
+      break;
+
+    case 'text':
+      ctx.font = `${el.bold ? 'bold ' : ''}${el.size}px Tajawal,Amiri,sans-serif`;
+      ctx.fillStyle = el.color;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.globalAlpha = 1;
+      const lines = el.text.split('\\n');
+      lines.forEach((line, i) => {
+        ctx.fillText(line, el.x, el.y + i * (el.size * 1.4));
+      });
+      break;
+
+    case 'image':
+      if(el.img && el.img.complete) {
+        ctx.drawImage(el.img, el.x, el.y, el.width || 200, el.height || 200);
+      }
+      break;
+  }
+
+  ctx.restore();
+}
+
+function drawTempElement() {
+  if(!tempElement) return;
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(scale, scale);
+  drawElement(tempElement);
+  ctx.restore();
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, size) {
+  const angle = Math.atan2(y2-y1, x2-x1);
+  const headLen = Math.max(10, (size || 3) * 3);
+
+  ctx.save();
+  ctx.lineWidth = (size || 2);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  // Arrow head
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI/6), y2 - headLen * Math.sin(angle - Math.PI/6));
+  ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI/6), y2 - headLen * Math.sin(angle + Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTriangle(ctx, x1, y1, x2, y2) {
+  const cx = (x1 + x2) / 2;
+  const topY = Math.min(y1, y2);
+  const bottomY = Math.max(y1, y2);
+  const leftX = Math.min(x1, x2);
+  const rightX = Math.max(x1, x2);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx, topY);
+  ctx.lineTo(rightX, bottomY);
+  ctx.lineTo(leftX, bottomY);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawStar(ctx, cx, cy, x2, y2) {
+  const r = Math.sqrt((x2-cx)**2 + (y2-cy)**2);
+  const spikes = 5;
+  const outerRadius = r;
+  const innerRadius = r / 2.5;
+
+  ctx.save();
+  ctx.beginPath();
+  for(let i = 0; i < spikes * 2; i++) {
+    const angle = (Math.PI / spikes) * i - Math.PI/2;
+    const radius = i % 2 === 0 ? outerRadius : innerRadius;
+    const x = cx + Math.cos(angle) * radius;
+    const y = cy + Math.sin(angle) * radius;
+    if(i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawRuler(ctx, x1, y1, x2, y2, size) {
+  ctx.save();
+  ctx.lineWidth = (size || 2);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  // Draw tick marks
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.sqrt(dx*dx + dy*dy);
+  const angle = Math.atan2(dy, dx);
+  const tickCount = Math.floor(len / 20);
+
+  for(let i = 1; i < tickCount; i++) {
+    const t = i / tickCount;
+    const tx = x1 + dx * t;
+    const ty = y1 + dy * t;
+    const tickLen = (i % 5 === 0) ? 8 : 4;
+
+    ctx.beginPath();
+    ctx.moveTo(tx + Math.cos(angle + Math.PI/2) * tickLen, ty + Math.sin(angle + Math.PI/2) * tickLen);
+    ctx.lineTo(tx - Math.cos(angle + Math.PI/2) * tickLen, ty - Math.sin(angle + Math.PI/2) * tickLen);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCompass(ctx, cx, cy, x2, y2, size) {
+  const r = Math.sqrt((x2-cx)**2 + (y2-cy)**2);
+  ctx.save();
+  ctx.lineWidth = (size || 2);
+
+  // Main circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI*2);
+  ctx.stroke();
+
+  // Center point
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3, 0, Math.PI*2);
+  ctx.fill();
+
+  // Crosshair
+  ctx.beginPath();
+  ctx.moveTo(cx - r, cy);
+  ctx.lineTo(cx + r, cy);
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx, cy + r);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPolygon(ctx, x1, y1, x2, y2, size) {
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2;
+  const r = Math.sqrt((x2-cx)**2 + (y2-cy)**2);
+  const sides = 6; // Hexagon by default
+
+  ctx.save();
+  ctx.lineWidth = (size || 2);
+  ctx.beginPath();
+  for(let i = 0; i < sides; i++) {
+    const angle = (Math.PI * 2 / sides) * i - Math.PI/2;
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+    if(i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawAngle(ctx, x1, y1, x2, y2, size) {
+  ctx.save();
+  ctx.lineWidth = (size || 2);
+
+  // Two lines forming angle
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y1);
+  ctx.stroke();
+
+  // Arc showing angle
+  const r = Math.min(Math.abs(x2-x1), Math.abs(y2-y1)) / 3;
+  const startAngle = 0;
+  const endAngle = Math.atan2(y2-y1, x2-x1);
+
+  ctx.beginPath();
+  ctx.arc(x1, y1, r, Math.min(startAngle, endAngle), Math.max(startAngle, endAngle));
+  ctx.stroke();
+  ctx.restore();
+}
+
+
+// ==================== UNDO/REDO ====================
+function pushUndo() {
+  undoStack.push(JSON.parse(JSON.stringify(elements)));
+  if(undoStack.length > 50) undoStack.shift();
+  redoStack = [];
+}
+
+function undo() {
+  if(undoStack.length === 0) return;
+  redoStack.push(JSON.parse(JSON.stringify(elements)));
+  elements = undoStack.pop();
+  renderAll();
+  showToast('تم التراجع', 'info');
+}
+
+function redo() {
+  if(redoStack.length === 0) return;
+  undoStack.push(JSON.parse(JSON.stringify(elements)));
+  elements = redoStack.pop();
+  renderAll();
+  showToast('تمت الإعادة', 'info');
+}
+
+function clearBoard() {
+  if(elements.length === 0) return;
+  pushUndo();
+  elements = [];
+  renderAll();
+  showToast('تم مسح السبورة', 'warning');
+}
+
+function resetView() {
+  scale = 1; offsetX = 0; offsetY = 0;
+  updateZoomInfo();
+  renderAll();
+  showToast('تم إعادة التمركز', 'info');
+}
+
+// ==================== TEXT ====================
+function openTextInput(screenX, screenY, canvasX, canvasY) {
+  textInputActive = true;
+  textInputPos = {x: canvasX, y: canvasY};
+  const overlay = document.getElementById('textInputOverlay');
+
+  // Position with boundary checks
+  const maxX = window.innerWidth - 320;
+  const maxY = window.innerHeight - 150;
+  overlay.style.left = Math.min(screenX, maxX) + 'px';
+  overlay.style.top = Math.min(screenY, maxY) + 'px';
+  overlay.classList.add('active');
+
+  const input = document.getElementById('textAreaInput');
+  input.innerHTML = '';
+  input.focus();
+}
+
+function setTextColor(dot) {
+  if(!dot || !dot.dataset) return;
+  textColor = dot.dataset.color;
+  document.querySelectorAll('.text-toolbar .color-dot').forEach(d => d.classList.remove('active'));
+  dot.classList.add('active');
+  // Sync with main color picker
+  currentColor = textColor;
+  document.querySelectorAll('.c-dot').forEach(d => d.classList.remove('active'));
+  const mainDot = document.querySelector(`.c-dot[data-color="${textColor}"]`);
+  if(mainDot) mainDot.classList.add('active');
+}
+
+function changeTextSize(val) {
+  textSize = parseInt(val);
+  document.getElementById('textAreaInput').style.fontSize = val + 'px';
+}
+
+function toggleTextBold() {
+  textBold = !textBold;
+  document.getElementById('textBoldBtn').classList.toggle('active', textBold);
+  document.getElementById('textAreaInput').style.fontWeight = textBold ? 'bold' : 'normal';
+}
+
+function cancelText() {
+  const overlay = document.getElementById('textInputOverlay');
+  const input = document.getElementById('textAreaInput');
+  if(overlay) overlay.classList.remove('active');
+  if(input) input.innerHTML = '';
+  textInputActive = false;
+}
+
+function finalizeText() {
+  const input = document.getElementById('textAreaInput');
+  const text = input.innerText || input.textContent || '';
+  if(text.trim()) {
+    pushUndo();
+    elements.push({
+      type: 'text', x: textInputPos.x, y: textInputPos.y,
+      text: text.trim(), color: textColor, size: textSize, bold: textBold
+    });
+    renderAll();
+    showToast('تم إضافة النص', 'success');
+  }
+  cancelText();
+}
+
+function insertSymbol(sym) {
+  if(textInputActive) {
+    const input = document.getElementById('textAreaInput');
+    if(input) {
+      input.innerText += sym;
+      input.focus();
+    }
+  } else {
+    // Insert as text element at center of view
+    const cx = (canvas.width/2 - offsetX) / scale;
+    const cy = (canvas.height/2 - offsetY) / scale;
+    pushUndo();
+    elements.push({
+      type:'text', x:cx, y:cy, text:sym,
+      color:currentColor, size:Math.max(24, currentSize*6), bold:false
+    });
+    renderAll();
+    showToast(`تم إدراج: ${sym}`, 'success');
+  }
+}
+
+// ==================== SPECIAL EFFECTS ====================
+function toggleLaser() {
+  laserActive = !laserActive;
+  document.querySelector('.top-btn[onclick="toggleLaser()"]').classList.toggle('active', laserActive);
+  document.getElementById('laserDot').classList.toggle('on', laserActive);
+  showHint(laserActive ? 'مؤشر الليزر مفعل' : 'تم إيقاف الليزر');
+}
+
+function updateLaser(e) {
+  const dot = document.getElementById('laserDot');
+  dot.style.left = (e.clientX - 7) + 'px';
+  dot.style.top = (e.clientY - 7) + 'px';
+}
+
+function toggleSpotlight() {
+  spotlightActive = !spotlightActive;
+  document.querySelector('.top-btn[onclick="toggleSpotlight()"]').classList.toggle('active', spotlightActive);
+  document.getElementById('spotlight').classList.toggle('on', spotlightActive);
+  showHint(spotlightActive ? 'وضع الكشاف مفعل' : 'تم إيقاف الكشاف');
+}
+
+function updateSpotlight(e) {
+  document.getElementById('spotlightHole').style.left = e.clientX + 'px';
+  document.getElementById('spotlightHole').style.top = e.clientY + 'px';
+}
+
+function toggleMagnifier() {
+  magnifierActive = !magnifierActive;
+  document.querySelector('.top-btn[onclick="toggleMagnifier()"]').classList.toggle('active', magnifierActive);
+  document.getElementById('magnifier').classList.toggle('on', magnifierActive);
+}
+
+function updateMagnifier(e) {
+  const mag = document.getElementById('magnifier');
+  mag.style.left = (e.clientX - 75) + 'px';
+  mag.style.top = (e.clientY - 75) + 'px';
+  // Draw magnified view
+  const magCtx = document.getElementById('magCanvas').getContext('2d');
+  magCtx.clearRect(0,0,150,150);
+  magCtx.drawImage(canvas, e.clientX-30, e.clientY-30, 60, 60, 0, 0, 150, 150);
+}
+
+function toggleCurtain() {
+  curtainActive = !curtainActive;
+  document.querySelector('.top-btn[onclick="toggleCurtain()"]').classList.toggle('active', curtainActive);
+  document.getElementById('curtainTop').classList.toggle('closed', curtainActive);
+  document.getElementById('curtainBottom').classList.toggle('closed', curtainActive);
+  showHint(curtainActive ? 'الستارة مغلقة' : 'الستارة مفتوحة');
+}
+
+function toggleTimer() {
+  const t = document.getElementById('timerFloat');
+  t.classList.toggle('on');
+}
+
+function setTimer(minutes) {
+  timerSeconds = minutes * 60;
+  updateTimerDisplay();
+}
+
+function startTimer() {
+  if(timerRunning) return;
+  timerRunning = true;
+  timerInterval = setInterval(() => {
+    if(timerSeconds > 0) {
+      timerSeconds--;
+      updateTimerDisplay();
+    } else {
+      pauseTimer();
+      showToast('انتهى الوقت!', 'warning');
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+}
+
+function resetTimer() {
+  pauseTimer();
+  timerSeconds = 0;
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds / 60).toString().padStart(2,'0');
+  const s = (timerSeconds % 60).toString().padStart(2,'0');
+  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+}
+
+function togglePresentMode() {
+  presentMode = !presentMode;
+  document.body.classList.toggle('present', presentMode);
+  showHint(presentMode ? 'وضع العرض الكامل' : 'الخروج من وضع العرض');
+}
+
+function toggleToolbar() {
+  const dock = document.getElementById('toolbarDock');
+  dock.classList.toggle('collapsed');
+}
+
+function toggleHeader() {
+  document.getElementById('topBar').classList.toggle('hidden');
+  document.getElementById('canvasWrap').classList.toggle('full');
+}
+
+// ==================== PANELS ====================
+function togglePanel(type) {
+  const panel = document.getElementById('sidePanel');
+  const isActive = panel.classList.contains('active');
+
+  if(isActive) {
+    panel.classList.remove('active');
+  } else {
+    panel.classList.add('active');
+    switchTab(type);
+  }
+}
+
+function closePanel() {
+  document.getElementById('sidePanel').classList.remove('active');
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.sp-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sp-section').forEach(s => s.classList.remove('active'));
+
+  const titles = {students:'الطلاب', answers:'الإجابات', analytics:'تحليلات', quiz:'أسئلة'};
+  document.getElementById('spTitle').textContent = titles[tab] || tab;
+  document.getElementById(`sp-${tab}`).classList.add('active');
+
+  // Update tab buttons
+  const tabs = ['students','answers','analytics','quiz'];
+  const idx = tabs.indexOf(tab);
+  document.querySelectorAll('.sp-tab')[idx]?.classList.add('active');
+}
+
+function toggleSciencePanel() {
+  document.getElementById('sciencePanel').classList.toggle('active');
+}
+
+function toggleCalc() {
+  document.getElementById('calcPanel').classList.toggle('active');
+}
+
+function toggleWorksheetPanel() {
+  document.getElementById('worksheetPanel').classList.toggle('active');
+}
+
+// ==================== STUDENTS ====================
+function renderStudents() {
+  const list = document.getElementById('studentsList');
+  if(students.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:#aaa;padding:30px;"><i class="fas fa-users" style="font-size:2rem;margin-bottom:10px;display:block;"></i>لا يوجد طلاب مسجلين<br><small>اضغطي "إضافة طالبة" للبدء</small></div>';
+  } else {
+    list.innerHTML = students.map(s => `
+      <div class="s-card" onclick="selectStudent('${s.id}')">
+        <div class="s-av">${s.name.charAt(0)}</div>
+        <div class="s-info">
+          <div class="s-name">${s.name}</div>
+          <div class="s-meta">${s.id} | ${s.class}</div>
+        </div>
+        <div class="s-dot ${s.status}"></div>
+        <div class="s-actions">
+          <button class="s-action-btn present" onclick="event.stopPropagation();setStatus('${s.id}','present')" title="حاضر"><i class="fas fa-check"></i></button>
+          <button class="s-action-btn absent" onclick="event.stopPropagation();setStatus('${s.id}','absent')" title="غائب"><i class="fas fa-times"></i></button>
+          <button class="s-action-btn late" onclick="event.stopPropagation();setStatus('${s.id}','late')" title="متأخر"><i class="fas fa-clock"></i></button>
+        </div>
+      </div>
+    `).join('');
+  }
+  updateAttendanceStats();
+}
+
+function setStatus(id, status) {
+  const s = students.find(x => x.id === id);
+  if(s) { s.status = status; renderStudents(); updateAnalytics(); }
+}
+
+function markAllPresent() {
+  students.forEach(s => s.status = 'present');
+  renderStudents();
+  updateAnalytics();
+  showToast('تم تسجيل الجميع حاضرين', 'success');
+}
+
+function updateAttendanceStats() {
+  const p = students.filter(s => s.status === 'present').length;
+  const a = students.filter(s => s.status === 'absent').length;
+  const l = students.filter(s => s.status === 'late').length;
+  document.getElementById('attPresent').textContent = `حاضر: ${p}`;
+  document.getElementById('attAbsent').textContent = `غائب: ${a}`;
+  document.getElementById('attLate').textContent = `متأخر: ${l}`;
+  document.getElementById('onlineCount').textContent = p + l;
+  document.getElementById('totalCount').textContent = students.length;
+}
+
+function addStudent() {
+  const name = document.getElementById('studentName').value.trim();
+  const id = document.getElementById('studentId').value.trim() || 'S' + Date.now();
+  const cls = document.getElementById('studentClass').value.trim() || '...';
+  const status = document.getElementById('studentAttendance').value;
+
+  if(!name) { showToast('الرجاء إدخال الاسم', 'error'); return; }
+
+  students.push({id, name, class:cls, status, interactions:0, score:0});
+  renderStudents();
+  updateBadges();
+  closeModal('addStudentModal');
+  showToast(`تمت إضافة ${name}`, 'success');
+
+  // Clear form
+  document.getElementById('studentName').value = '';
+  document.getElementById('studentId').value = '';
+}
+
+function bulkAddStudents() {
+  const names = document.getElementById('bulkNames').value.trim().split('\n').filter(n => n.trim());
+  const cls = document.getElementById('bulkClass').value.trim() || '...';
+
+  names.forEach((name, i) => {
+    students.push({id:'S'+Date.now()+i, name:name.trim(), class:cls, status:'present', interactions:0, score:0});
+  });
+
+  renderStudents();
+  updateBadges();
+  closeModal('bulkModal');
+  showToast(`تم استيراد ${names.length} طالبة`, 'success');
+  document.getElementById('bulkNames').value = '';
+}
+
+function selectStudent(id) {
+  const s = students.find(x => x.id === id);
+  if(s) showToast(`${s.name} - ${s.status === 'present' ? 'حاضرة' : s.status === 'absent' ? 'غائبة' : 'متأخرة'}`, 'info');
+}
+
+function selectChip(el) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ==================== ANSWERS ====================
+function renderAnswers() {
+  const list = document.getElementById('answersList');
+  if(answers.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:#aaa;padding:30px;"><i class="fas fa-comments" style="font-size:2rem;margin-bottom:10px;display:block;"></i>لا توجد إجابات بعد</div>';
+  } else {
+    list.innerHTML = answers.map(a => `
+      <div class="ans-box" style="opacity:${a.shown ? 1 : 0.5}">
+        <div class="ans-head">
+          <div class="ans-stu">
+            <div class="s-av" style="width:28px;height:28px;font-size:.7rem;">${a.studentName.charAt(0)}</div>
+            ${a.studentName}
+          </div>
+          <div class="ans-time">${a.time}</div>
+        </div>
+        <div class="ans-body">${a.text}</div>
+        <div class="ans-act">
+          <button class="ans-act-btn ${a.shown ? 'hide' : 'show'}" onclick="toggleAnswer(${a.id})">${a.shown ? 'إخفاء' : 'إظهار'}</button>
+          <button class="ans-act-btn like" onclick="likeAnswer(${a.id})"><i class="fas fa-thumbs-up"></i> ${a.liked ? 'تم' : 'إعجاب'}</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function toggleAnswer(id) {
+  const a = answers.find(x => x.id === id);
+  if(a) { a.shown = !a.shown; renderAnswers(); }
+}
+
+function likeAnswer(id) {
+  const a = answers.find(x => x.id === id);
+  if(a) { a.liked = !a.liked; renderAnswers(); showToast('تم التقييم!', 'success'); }
+}
+
+function showAllAnswers() {
+  answers.forEach(a => a.shown = true);
+  renderAnswers();
+}
+
+function hideAllAnswers() {
+  answers.forEach(a => a.shown = false);
+  renderAnswers();
+}
+
+function exportAnswers() {
+  const data = JSON.stringify(answers, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'answers.json'; a.click();
+  showToast('تم تصدير الإجابات', 'success');
+}
+
+// ==================== QUIZZES ====================
+function renderQuizzes() {
+  const list = document.getElementById('quizList');
+  if(quizzes.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:#aaa;padding:30px;"><i class="fas fa-question-circle" style="font-size:2rem;margin-bottom:10px;display:block;"></i>لا توجد أسئلة بعد<br><small>اضغطي "سؤال" لإضافة سؤال</small></div>';
+  } else {
+    list.innerHTML = quizzes.map(q => `
+      <div class="q-card ${q.active ? 'live' : ''}">
+        <div class="q-title">${q.question}</div>
+        ${q.options.map((opt, i) => `
+          <div class="q-opt ${q.revealed && i===q.correct ? 'ok' : ''} ${q.revealed && i!==q.correct && q.selected===i ? 'bad' : ''}">
+            <div class="q-letter">${['أ','ب','ج','د'][i]}</div>
+            <span>${opt}</span>
+            ${q.revealed && i===q.correct ? '<i class="fas fa-check" style="color:var(--success);margin-right:auto;"></i>' : ''}
+          </div>
+        `).join('')}
+        <div class="q-actions">
+          <button class="btn btn-sm ${q.active ? 'btn-danger' : 'btn-success'}" onclick="toggleQuizLive(${q.id})">${q.active ? 'إيقاف' : 'بدء'}</button>
+          <button class="btn btn-sm btn-secondary" onclick="revealQuiz(${q.id})">كشف</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteQuiz(${q.id})"><i class="fas fa-trash"></i></button>
+        </div>
+        ${q.revealed ? `
+          <div class="q-stats">
+            <div class="q-stat"><div class="q-stat-num">${q.responses.length}</div><div class="q-stat-label">إجابات</div></div>
+            <div class="q-stat"><div class="q-stat-num">${q.responses.filter(r => r.correct).length}</div><div class="q-stat-label">صحيحة</div></div>
+          </div>
+        ` : ''}
+      </div>
+    `).join('');
+  }
+}
+
+function createQuiz() {
+  const q = document.getElementById('quizQuestion').value.trim();
+  if(!q) { showToast('الرجاء كتابة السؤال', 'error'); return; }
+
+  const opts = [];
+  let correct = 0;
+  for(let i = 0; i < 4; i++) {
+    const val = document.getElementById('opt'+i).value.trim();
+    if(val) opts.push(val);
+  }
+  if(opts.length < 2) { showToast('الرجاء إدخال خيارين على الأقل', 'error'); return; }
+
+  const radios = document.getElementsByName('correctOpt');
+  for(let i = 0; i < radios.length; i++) {
+    if(radios[i].checked) { correct = parseInt(radios[i].value); break; }
+  }
+
+  quizzes.push({
+    id: Date.now(), question: q, options: opts, correct: correct,
+    active: false, responses: [], revealed: false, selected: -1
+  });
+
+  renderQuizzes();
+  updateBadges();
+  closeModal('quizModal');
+  showToast('تم إنشاء السؤال', 'success');
+
+  // Clear form
+  document.getElementById('quizQuestion').value = '';
+  for(let i = 0; i < 4; i++) document.getElementById('opt'+i).value = '';
+}
+
+function toggleQuizLive(id) {
+  const q = quizzes.find(x => x.id === id);
+  if(q) {
+    // Stop others
+    quizzes.forEach(q2 => q2.active = false);
+    q.active = !q.active;
+    renderQuizzes();
+    showToast(q.active ? 'السؤال مباشر!' : 'تم إيقاف السؤال', q.active ? 'success' : 'info');
+  }
+}
+
+function revealQuiz(id) {
+  const q = quizzes.find(x => x.id === id);
+  if(q) { q.revealed = true; renderQuizzes(); }
+}
+
+function deleteQuiz(id) {
+  quizzes = quizzes.filter(q => q.id !== id);
+  renderQuizzes();
+  updateBadges();
+  showToast('تم حذف السؤال', 'warning');
+}
+
+function selectBankQuiz(idx) {
+  const bank = [
+    {q:'ما هو قانون نيوتن الثاني؟', opts:['F=ma','E=mc²','P=mv','V=IR'], c:0},
+    {q:'السرعة = المسافة ÷ ؟', opts:['الكتلة','الزمن','القوة','الشغل'], c:1},
+    {q:'حل المعادلة: 2x + 4 = 10', opts:['2','3','4','5'], c:1},
+    {q:'في التفاعل: 2H₂ + O₂ → 2H₂O، ما هو الناتج؟', opts:['هيدروجين','أكسجين','ماء','هيدروجين فائق'], c:2},
+    {q:'أي من التالي يعتبر عضية خلوية؟', opts:['الجدار','الغشاء','النواة','السيتوبلازم'], c:2},
+    {q:'وحدة قياس المقاومة الكهربائية هي؟', opts:['فولت','أمبير','واط','أوم'], c:3},
+  ];
+
+  if(bank[idx]) {
+    const b = bank[idx];
+    quizzes.push({
+      id: Date.now(), question: b.q, options: b.opts, correct: b.c,
+      active: false, responses: [], revealed: false, selected: -1
+    });
+    renderQuizzes();
+    updateBadges();
+    closeModal('quizBankModal');
+    showToast('تم إضافة السؤال من البنك', 'success');
+  }
+}
+
+function importQuizzes() {
+  try {
+    const data = JSON.parse(document.getElementById('importQuizJson').value);
+    data.forEach(item => {
+      quizzes.push({
+        id: Date.now() + Math.random(),
+        question: item.q || item.question,
+        options: item.options || item.opts,
+        correct: item.correct || item.c || 0,
+        active: false, responses: [], revealed: false, selected: -1
+      });
+    });
+    renderQuizzes();
+    updateBadges();
+    closeModal('importQuizModal');
+    showToast(`تم استيراد ${data.length} سؤال`, 'success');
+  } catch(e) {
+    showToast('خطأ في صيغة JSON', 'error');
+  }
+}
+
+// ==================== ANALYTICS ====================
+function updateAnalytics() {
+  const totalInt = students.reduce((sum, s) => sum + s.interactions, 0);
+  document.getElementById('totalInteractions').textContent = totalInt;
+
+  // Top students
+  const top = [...students].sort((a,b) => b.interactions - a.interactions).slice(0, 5);
+  document.getElementById('topList').innerHTML = top.length ? top.map((s, i) => `
+    <div class="top-item">
+      <div class="top-rank ${i===0?'gold':i===1?'silver':i===2?'bronze':'other'}">${i+1}</div>
+      <div class="top-name">${s.name}</div>
+      <div class="top-score">${s.interactions}</div>
+    </div>
+  `).join('') : '<div style="text-align:center;color:#aaa;padding:20px;">لا يوجد بيانات بعد</div>';
+
+  // Chart bars
+  const chart = document.getElementById('anChart');
+  if(students.length > 0) {
+    const maxInt = Math.max(...students.map(s => s.interactions), 1);
+    chart.innerHTML = students.slice(0, 8).map(s => `
+      <div class="an-bar" style="height:${(s.interactions/maxInt)*80}px">
+        <div class="an-val">${s.interactions}</div>
+        <div class="an-lbl">${s.name.split(' ')[0]}</div>
+      </div>
+    `).join('');
+  } else {
+    chart.innerHTML = '<div style="text-align:center;color:#aaa;width:100%;">لا يوجد طلاب مسجلين</div>';
+  }
+
+  // Attendance pie chart
+  const p = students.filter(s => s.status === 'present').length;
+  const a = students.filter(s => s.status === 'absent').length;
+  const l = students.filter(s => s.status === 'late').length;
+
+  try {
+    const attCtx = document.getElementById('attendanceChart')?.getContext('2d');
+    if(attCtx && typeof Chart !== 'undefined') {
+      // Destroy existing chart if any
+      if(window.attendanceChartInstance) window.attendanceChartInstance.destroy();
+      window.attendanceChartInstance = new Chart(attCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['حاضر','غائب','متأخر'],
+          datasets: [{data:[p,a,l], backgroundColor:['#27ae60','#e74c3c','#f39c12']}]
+        },
+        options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right',labels:{font:{family:'Tajawal'}}}}}
+      });
+    }
+  } catch(e) { console.log('Chart error:', e); }
+
+  // Performance chart
+  try {
+    const perfCtx = document.getElementById('performanceChart')?.getContext('2d');
+    if(perfCtx && typeof Chart !== 'undefined' && students.length > 0) {
+      if(window.performanceChartInstance) window.performanceChartInstance.destroy();
+      window.performanceChartInstance = new Chart(perfCtx, {
+        type: 'bar',
+        data: {
+          labels: students.slice(0,6).map(s => s.name.split(' ')[0]),
+          datasets: [{label:'الدرجات', data:students.slice(0,6).map(s => s.score), backgroundColor:'#1a5f7a'}]
+        },
+        options: {responsive:true, maintainAspectRatio:false, scales:{y:{beginAtZero:true,max:100}}, plugins:{legend:{display:false}}}
+      });
+    }
+  } catch(e) { console.log('Chart error:', e); }
+}
+
+// ==================== WORKSHEETS ====================
+function handleWorksheetUpload(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    worksheets.push({
+      id: Date.now(), name: file.name, type: file.type,
+      data: evt.target.result, size: file.size
+    });
+    renderWorksheets();
+    showToast(`تم رفع ${file.name}`, 'success');
+  };
+
+  if(file.type.includes('image')) {
+    reader.readAsDataURL(file);
+  } else {
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+function renderWorksheets() {
+  const list = document.getElementById('worksheetList');
+  list.innerHTML = worksheets.map(w => `
+    <div class="ws-item" onclick="viewWorksheet(${w.id})">
+      <i class="fas ${w.type.includes('pdf') ? 'fa-file-pdf' : 'fa-file-image'}"></i>
+      <div class="ws-item-info">
+        <div class="ws-item-title">${w.name}</div>
+        <div class="ws-item-meta">${(w.size/1024).toFixed(1)} KB</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewWorksheet(id) {
+  const w = worksheets.find(x => x.id === id);
+  if(w && w.type.includes('image')) {
+    // Add as image element to canvas
+    const img = new Image();
+    img.onload = function() {
+      const cx = (canvas.width/2 - offsetX) / scale;
+      const cy = (canvas.height/2 - offsetY) / scale;
+      pushUndo();
+      elements.push({type:'image', x:cx, y:cy, img:this, width:img.width, height:img.height});
+      renderAll();
+    };
+    img.src = w.data;
+    showToast('تم إضافة الصورة للسبورة', 'success');
+  }
+}
+
+// ==================== CALCULATOR ====================
+let calcExpr = '';
+let calcNew = true;
+
+function calcNum(n) {
+  if(calcNew) { calcExpr = ''; calcNew = false; }
+  calcExpr += n;
+  updateCalcScreen();
+}
+
+function calcOp(op) {
+  calcNew = false;
+  calcExpr += ' ' + op + ' ';
+  updateCalcScreen();
+}
+
+function calcClear() {
+  calcExpr = '0';
+  calcNew = true;
+  updateCalcScreen();
+}
+
+function calcEqual() {
+  try {
+    // Safe eval replacement
+    const expr = calcExpr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\^/g,'**');
+    const result = Function('"use strict"; return (' + expr + ')')();
+    calcExpr = String(result);
+    calcNew = true;
+    updateCalcScreen();
+  } catch(e) {
+    calcExpr = 'خطأ';
+    calcNew = true;
+    updateCalcScreen();
+  }
+}
+
+function updateCalcScreen() {
+  document.getElementById('calcScreen').textContent = calcExpr || '0';
+}
+
+// ==================== SAVE ====================
+function openSaveModal() {
+  document.getElementById('saveModal').classList.add('active');
+}
+
+function saveAsImage() {
+  const link = document.createElement('a');
+  link.download = (document.getElementById('saveName').value || 'lesson') + '.png';
+  link.href = canvas.toDataURL();
+  link.click();
+  showToast('تم الحفظ كصورة', 'success');
+}
+
+function saveAsPDF() {
+  showToast('تصدير PDF يتطلب مكتبة jsPDF', 'warning');
+}
+
+function saveAsJSON() {
+  const data = {
+    name: document.getElementById('saveName').value || 'lesson',
+    desc: document.getElementById('saveDesc').value,
+    elements: elements,
+    students: students,
+    quizzes: quizzes,
+    answers: answers,
+    timestamp: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = (data.name) + '.json'; a.click();
+  showToast('تم الحفظ كـ JSON', 'success');
+}
+
+// ==================== MODALS ====================
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+// ==================== TOAST ====================
+function showToast(msg, type='info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+
+  const icons = {success:'fa-check-circle', error:'fa-times-circle', info:'fa-info-circle', warning:'fa-exclamation-circle'};
+  toast.innerHTML = `<i class="fas ${icons[type] || 'fa-info-circle'}"></i> <span>${msg}</span>`;
+
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function showHint(msg) {
+  const hint = document.getElementById('hintBar');
+  hint.textContent = msg;
+  hint.classList.add('show');
+  setTimeout(() => hint.classList.remove('show'), 2500);
+}
+
+function updateBadges() {
+  document.getElementById('badgeStudents').textContent = students.length;
+  document.getElementById('badgeAnswers').textContent = answers.length;
+  document.getElementById('badgeQuiz').textContent = quizzes.length;
+}
+
+function updateSessionTimer() {
+  const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+  const m = Math.floor(elapsed / 60).toString().padStart(2,'0');
+  const s = (elapsed % 60).toString().padStart(2,'0');
+  document.getElementById('sessionTimer').textContent = `${m}:${s}`;
+}
+
+// ==================== KEYBOARD SHORTCUTS ====================
+function onKeyDown(e) {
+  if(textInputActive) {
+    if(e.key === 'Escape') { e.preventDefault(); cancelText(); return; }
+    if(e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); finalizeText(); return; }
+    return;
+  }
+
+  if(e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
+  if(e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); }
+  if(e.key === 'Delete') { e.preventDefault(); clearBoard(); }
+  if(e.key === 'Home') { e.preventDefault(); resetView(); }
+
+  if(!e.ctrlKey) {
+    const keyMap = {
+      'v':'select', 'p':'pen', 'h':'highlighter', 'e':'eraser', 't':'text',
+      'l':'line', 'a':'arrow', 'r':'rect', 'c':'circle'
+    };
+    if(keyMap[e.key.toLowerCase()]) {
+      e.preventDefault();
+      setTool(keyMap[e.key.toLowerCase()]);
+    }
+
+    if(e.key === 'k') toggleLaser();
+    if(e.key === 's') toggleSpotlight();
+    if(e.key === 'g') toggleMagnifier();
+    if(e.key === 'f') toggleCurtain();
+    if(e.key === 'n') toggleTimer();
+  }
+
+  if(e.key === 'F11') {
+    e.preventDefault();
+    togglePresentMode();
+  }
+}
+
+// ==================== GLOBAL CLICKS ====================
+document.addEventListener('click', (e) => {
+  // Close panels when clicking outside
+  if(!e.target.closest('.side-panel') && !e.target.closest('.side-fab') && !e.target.closest('.fab')) {
+    // Don't auto-close to allow better UX
+  }
+});
+
+// ==================== INIT CHARTS ====================
+// Analytics will update when data is available
+  updateAnalytics();
+</script>
+
+</body>
+</html>
